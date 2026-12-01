@@ -117,7 +117,7 @@ struct BrewScreenView: View {
                             .font(.system(size: 16, weight: .bold))
                             .foregroundStyle(CoffeeTheme.accentPrimary)
                     }
-                    .accessibilityLabel("Create custom ritual")
+                    .accessibilityLabel("Create custom recipe")
                 }
             }
             .sheet(isPresented: $showCreateRecipe) {
@@ -193,7 +193,7 @@ struct BrewScreenView: View {
                 HStack(spacing: 5) {
                     Image(systemName: "fork.knife")
                         .font(.system(size: 10, weight: .bold))
-                    Text("TASTING HARMONY")
+                    Text("PAIRING PICK")
                         .font(.system(size: 10, weight: .bold))
                         .tracking(1)
                 }
@@ -280,13 +280,13 @@ struct BrewScreenView: View {
     private var recipesCatalogSection: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text(selectedFilter == .all ? "All Rituals" : selectedFilter.title)
+                Text(selectedFilter == .all ? "All Recipes" : selectedFilter.title)
                     .font(.title3.weight(.bold))
                     .foregroundStyle(CoffeeTheme.textPrimary)
 
                 Spacer()
 
-                Text("\(brewRituals.count) rituals")
+                Text("\(brewRituals.count) recipes")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(CoffeeTheme.textTertiary)
             }
