@@ -380,9 +380,19 @@ final class AppDataStore: ObservableObject {
     }
 
     @discardableResult
-    func submitDraftPost(author: AppUser) -> CommunityPost? {
+    func submitDraftPost(
+        author: AppUser,
+        customMetrics: BrewMetrics? = nil,
+        customRoast: RoastLevel? = nil,
+        customLevel: DifficultyLevel? = nil,
+        customNotes: [FlavorNote]? = nil,
+        customSteps: [BrewStep]? = nil
+    ) -> CommunityPost? {
         guard communityDraft.canPreview else { return nil }
         guard let method = communityDraft.method else { return nil }
+
+        let roast = customRoast ?? .medium
+        let notes = (customNotes?.isEmpty == false) ? customNotes! : [.caramel]
 
         let bean = CoffeeBean(
             name: communityDraft.coffeeOriginOrBlend,
@@ -390,28 +400,32 @@ final class AppDataStore: ObservableObject {
             variety: "Blend",
             process: "Washed",
             altitudeMeters: 1500,
-            recommendedRoast: .medium,
-            notes: [.caramel]
+            recommendedRoast: roast,
+            notes: notes
         )
+
+        let metrics = customMetrics ?? BrewMetrics(
+            doseGrams: 18,
+            waterMilliliters: 280,
+            ratioText: "1:15",
+            targetTimeSeconds: 180,
+            temperatureCelsius: communityDraft.temperatureCelsius ?? 94,
+            milkTemperatureCelsius: nil,
+            grindSize: .mediumFine
+        )
+
+        let steps = (customSteps?.isEmpty == false) ? customSteps! : defaultSteps(for: method)
 
         let draftRitual = BrewRitual(
             title: "\(bean.name) Ritual",
             subtitle: communityDraft.caption,
             method: method,
-            level: .beginner,
+            level: customLevel ?? .beginner,
             bean: bean,
-            roast: .medium,
+            roast: roast,
             pairing: communityDraft.pairingName.isEmpty ? nil : PairingItem(name: communityDraft.pairingName, category: "Sweet Bite", accentFlavor: .cocoa),
-            metrics: BrewMetrics(
-                doseGrams: 18,
-                waterMilliliters: 280,
-                ratioText: "1:15",
-                targetTimeSeconds: 180,
-                temperatureCelsius: communityDraft.temperatureCelsius ?? 94,
-                milkTemperatureCelsius: nil,
-                grindSize: .mediumFine
-            ),
-            steps: defaultSteps(for: method),
+            metrics: metrics,
+            steps: steps,
             tags: communityDraft.includeMonthlyContest ? [.competition] : [.morningRitual],
             imageName: communityDraft.selectedImageName ?? "ritual_placeholder",
             isSaved: false,
@@ -726,31 +740,6 @@ private struct SeedData {
             imageName: "ritual_kyoto"
         )
 
-        let flatWhite = BrewRitual(
-            title: "Velvet Flat White",
-            subtitle: "Micro-foam milk and short double shot",
-            method: .flatWhite,
-            level: .intermediate,
-            bean: geisha,
-            roast: .mediumDark,
-            pairing: chocolateCake,
-            metrics: BrewMetrics(
-                doseGrams: 18,
-                waterMilliliters: 36,
-                ratioText: "1:2",
-                targetTimeSeconds: 28,
-                temperatureCelsius: 94,
-                milkTemperatureCelsius: 65,
-                grindSize: .fine
-            ),
-            steps: [
-                BrewStep(order: 1, title: "Extract Espresso", details: "Pull a 28-second double shot.", startSecond: 0, endSecond: 28),
-                BrewStep(order: 2, title: "Texture Milk", details: "Steam to 65C with micro-foam.", startSecond: 28, endSecond: 70)
-            ],
-            tags: [.beginnerFriendly],
-            imageName: "ritual_flatwhite"
-        )
-
         let user = AppUser(
             username: "@alex_sterling",
             displayName: "Alex Sterling",
@@ -813,6 +802,43 @@ private struct SeedData {
         let authenticPairings = AuthenticRecipeCatalog.makeAllPairingGuides()
         let allGuides = authenticPairings + guides
 
+        let ravi = AppUser(username: "@ritual_ravi", displayName: "Ravi Menon", avatarName: "avatar_ravi", level: 16, isFollowing: true)
+        let mia = AppUser(username: "@mia_origin", displayName: "Mia Chen", avatarName: "avatar_mia", level: 12, isFollowing: true)
+        let sofia = AppUser(username: "@sofia_roasts", displayName: "Sofia Romero", avatarName: "avatar_sofia", level: 21, isFollowing: false)
+
+        let seededPosts: [CommunityPost] = [
+            CommunityPost(
+                author: ravi,
+                ritual: indianHero,
+                caption: "Morning brass-filter decoction dialed in at 96°C. The chicory warmth with hot frothy milk is unbeatable.",
+                hashtags: ["#FilterKaapi", "#MorningRitual"],
+                createdAt: Date().addingTimeInterval(-3600 * 2),
+                likesCount: 48,
+                commentsCount: 6,
+                isLikedByCurrentUser: false
+            ),
+            CommunityPost(
+                author: mia,
+                ritual: v60,
+                caption: "Slow circular pours at 1:16 brought out bright jasmine and bergamot clarity in today's Yirgacheffe.",
+                hashtags: ["#V60", "#PourOver"],
+                createdAt: Date().addingTimeInterval(-3600 * 7),
+                likesCount: 34,
+                commentsCount: 4,
+                isLikedByCurrentUser: true
+            ),
+            CommunityPost(
+                author: sofia,
+                ritual: kyoto,
+                caption: "12-hour slow immersion overnight — syrupy body and clean caramel sweetness over ice.",
+                hashtags: ["#ColdBrew", "#SlowSteep"],
+                createdAt: Date().addingTimeInterval(-3600 * 20),
+                likesCount: 29,
+                commentsCount: 3,
+                isLikedByCurrentUser: false
+            )
+        ]
+
         return SeedData(
             featuredRitual: indianHero,
             curatedRituals: authentic,
@@ -828,7 +854,7 @@ private struct SeedData {
                 EditorialCard(categoryLabel: "Masterclass", quote: "The visual clarity of glass enhances the sensory perception of your pour.", author: "Elena Rostova")
             ],
             pairingGuides: allGuides,
-            communityPosts: [],
+            communityPosts: seededPosts,
             profile: profile
         )
     }

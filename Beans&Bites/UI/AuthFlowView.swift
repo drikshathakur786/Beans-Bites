@@ -89,19 +89,10 @@ private struct SignInView: View {
     var body: some View {
         ZStack {
             LinearGradient(
-                colors: [Color(hex: "F9F3EC"), Color(hex: "EEE2D5"), Color(hex: "E7D6C5")],
+                colors: [CoffeeTheme.bgPrimary, CoffeeTheme.bgSecondary],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
-            .ignoresSafeArea()
-
-            RadialGradient(
-                colors: [Color.white.opacity(0.6), Color.clear],
-                center: .center,
-                startRadius: 40,
-                endRadius: 320
-            )
-            .blendMode(.softLight)
             .ignoresSafeArea()
 
             VStack(spacing: 14) {
@@ -196,7 +187,7 @@ private struct SignInView: View {
                         Rectangle()
                             .fill(CoffeeTheme.border.opacity(0.8))
                             .frame(height: 1)
-                        Text("or continue with")
+                        Text("or")
                             .font(.caption.weight(.medium))
                             .foregroundStyle(CoffeeTheme.textSecondary)
                             .padding(.horizontal, 6)
@@ -205,42 +196,28 @@ private struct SignInView: View {
                             .frame(height: 1)
                     }
 
-                    VStack(spacing: 10) {
-                        Button {
-                            errorText = nil
-                        } label: {
-                            HStack(spacing: 8) {
-                                Image(systemName: "faceid")
-                                    .font(.headline.weight(.semibold))
-                                Text("Use Face ID")
-                                    .font(.subheadline.weight(.semibold))
-                            }
-                            .foregroundStyle(CoffeeTheme.textPrimary)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                            .background(CoffeeTheme.cardAlt.opacity(0.75))
-                            .clipShape(Capsule())
-                            .overlay(Capsule().stroke(CoffeeTheme.border, lineWidth: 1))
+                    Button {
+                        focusedField = nil
+                        errorText = nil
+                        let ok = auth.signIn(input: SignInInput(email: "alex@beansbites.app", password: "BrewStrong123"))
+                        if !ok {
+                            errorText = "Demo account unavailable. Please create an account."
                         }
-                        .buttonStyle(SignInPressStyle())
-
-                        Button {
-                            errorText = nil
-                        } label: {
-                            HStack(spacing: 8) {
-                                Image(systemName: "apple.logo")
-                                    .font(.headline.weight(.semibold))
-                                Text("Sign in with Apple")
-                                    .font(.subheadline.weight(.semibold))
-                            }
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                            .background(Color.black.opacity(0.82))
-                            .clipShape(Capsule())
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "cup.and.saucer.fill")
+                                .font(.subheadline.weight(.semibold))
+                            Text("Explore as Demo Barista")
+                                .font(.subheadline.weight(.semibold))
                         }
-                        .buttonStyle(SignInPressStyle())
+                        .foregroundStyle(CoffeeTheme.textPrimary)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(CoffeeTheme.cardAlt.opacity(0.85))
+                        .clipShape(Capsule())
+                        .overlay(Capsule().stroke(CoffeeTheme.border, lineWidth: 1))
                     }
+                    .buttonStyle(SignInPressStyle())
                 }
                 .padding(22)
                 .background(.ultraThinMaterial)
@@ -474,19 +451,10 @@ private struct SignUpView: View {
     var body: some View {
         ZStack {
             LinearGradient(
-                colors: [Color(hex: "F8F2EA"), Color(hex: "F1E6DA"), Color(hex: "EADBCD")],
+                colors: [CoffeeTheme.bgPrimary, CoffeeTheme.bgSecondary],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
-            .ignoresSafeArea()
-
-            RadialGradient(
-                colors: [Color.white.opacity(0.6), Color.clear],
-                center: .top,
-                startRadius: 70,
-                endRadius: 460
-            )
-            .blendMode(.softLight)
             .ignoresSafeArea()
 
             ScrollView(showsIndicators: false) {
@@ -1067,19 +1035,10 @@ private struct ResetPasswordView: View {
     var body: some View {
         ZStack {
             LinearGradient(
-                colors: [Color(hex: "F9F3EC"), Color(hex: "EEE2D5"), Color(hex: "E7D6C5")],
+                colors: [CoffeeTheme.bgPrimary, CoffeeTheme.bgSecondary],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
-            .ignoresSafeArea()
-
-            RadialGradient(
-                colors: [Color.white.opacity(0.58), Color.clear],
-                center: .center,
-                startRadius: 40,
-                endRadius: 320
-            )
-            .blendMode(.softLight)
             .ignoresSafeArea()
 
             VStack(spacing: 14) {
@@ -1120,7 +1079,7 @@ private struct ResetPasswordView: View {
                     Button {
                         emailFocused = false
                         let ok = auth.requestPasswordReset(input: PasswordResetInput(email: email))
-                        responseText = ok ? "Reset link request sent (mock)." : "Enter a valid email"
+                        responseText = ok ? "If an account matches \(email), a reset link has been sent." : "Enter a valid email"
                     } label: {
                         Text("Send Reset Link")
                             .font(.headline.weight(.semibold))

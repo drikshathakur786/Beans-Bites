@@ -1232,7 +1232,49 @@ struct CreateRecipeFlowView: View {
 
         store.updateCommunityDraft(buildCommunityDraft(includeContest: false))
 
-        let posted = store.submitDraftPost(author: store.profile.user)
+        let grindSize: GrindSize = {
+            switch draft.grindSlider {
+            case ..<34: return .fine
+            case ..<67: return .medium
+            default: return .coarse
+            }
+        }()
+
+        let totalSeconds = max(30, draft.brewTimeSeconds)
+        let metrics = BrewMetrics(
+            doseGrams: draft.coffeeGrams,
+            waterMilliliters: Int(draft.waterML),
+            ratioText: draft.ratioText,
+            targetTimeSeconds: totalSeconds,
+            temperatureCelsius: Int(draft.waterTempCelsius) ?? 93,
+            milkTemperatureCelsius: nil,
+            grindSize: grindSize
+        )
+
+        var runningStart = 0
+        let customSteps: [BrewStep] = draft.instructionSteps.enumerated().map { idx, step in
+            let stepDur = max(15, Int(step.timerSeconds) ?? max(20, totalSeconds / max(1, draft.instructionSteps.count)))
+            let end = runningStart + stepDur
+            let built = BrewStep(
+                order: idx + 1,
+                title: step.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Step \(idx + 1)" : step.title,
+                details: step.details.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Follow your preferred technique for this stage." : step.details,
+                startSecond: runningStart,
+                endSecond: end,
+                isActive: idx == 0
+            )
+            runningStart = end
+            return built
+        }
+
+        let posted = store.submitDraftPost(
+            author: store.profile.user,
+            customMetrics: metrics,
+            customRoast: draft.roastLevel,
+            customLevel: draft.difficulty.mapped,
+            customNotes: draft.selectedFlavorNotes,
+            customSteps: customSteps
+        )
         if posted != nil {
             store.setSelectedTab(.community)
             message = "Published successfully."
