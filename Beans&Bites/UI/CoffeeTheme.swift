@@ -117,15 +117,77 @@ extension View {
             .shadow(color: CoffeeTheme.shadow, radius: 8, x: 0, y: 3)
     }
 
-    /// Apple Translucent Frosted Glass Card
+    /// Native iOS Liquid Glass Card (uses iOS 26 `.glassEffect` when available, frosted material fallback earlier)
+    @ViewBuilder
     func glassCard(cornerRadius: CGFloat = 20) -> some View {
-        self
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .stroke(Color.white.opacity(0.3), lineWidth: 0.8)
-            )
-            .shadow(color: CoffeeTheme.shadow, radius: 10, x: 0, y: 4)
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        if #available(iOS 26.0, *) {
+            self
+                .glassEffect(.regular, in: shape)
+        } else {
+            self
+                .background(.ultraThinMaterial, in: shape)
+                .overlay(
+                    shape
+                        .stroke(
+                            LinearGradient(
+                                colors: [Color.white.opacity(0.45), Color.white.opacity(0.12)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 0.8
+                        )
+                )
+                .shadow(color: CoffeeTheme.shadow, radius: 10, x: 0, y: 4)
+        }
+    }
+
+    /// Native iOS Interactive Liquid Glass Capsule for floating iPhone controls and pills
+    @ViewBuilder
+    func interactiveGlassCapsule() -> some View {
+        if #available(iOS 26.0, *) {
+            self
+                .glassEffect(.regular.interactive(), in: Capsule())
+        } else {
+            self
+                .background(.ultraThinMaterial, in: Capsule())
+                .overlay(
+                    Capsule()
+                        .stroke(
+                            LinearGradient(
+                                colors: [Color.white.opacity(0.55), Color.white.opacity(0.15)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 0.9
+                        )
+                )
+                .shadow(color: CoffeeTheme.shadowElevated, radius: 12, x: 0, y: 5)
+        }
+    }
+
+    /// Native iOS Interactive Liquid Glass Circle for compact floating icon buttons
+    @ViewBuilder
+    func interactiveGlassCircle() -> some View {
+        if #available(iOS 26.0, *) {
+            self
+                .glassEffect(.regular.interactive(), in: Circle())
+        } else {
+            self
+                .background(.ultraThinMaterial, in: Circle())
+                .overlay(
+                    Circle()
+                        .stroke(
+                            LinearGradient(
+                                colors: [Color.white.opacity(0.55), Color.white.opacity(0.15)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            ),
+                            lineWidth: 0.9
+                        )
+                )
+                .shadow(color: CoffeeTheme.shadowElevated, radius: 12, x: 0, y: 5)
+        }
     }
 
     /// Secondary Inset Card

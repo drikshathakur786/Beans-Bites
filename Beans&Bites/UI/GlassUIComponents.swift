@@ -32,12 +32,7 @@ struct LiquidGlassSearchBar: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .background(CoffeeTheme.card)
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(CoffeeTheme.border, lineWidth: 1)
-        )
+        .glassCard(cornerRadius: 18)
     }
 }
 

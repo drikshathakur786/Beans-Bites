@@ -277,11 +277,9 @@ struct BrewDetailView: View {
                 .font(.headline.weight(.semibold))
                 .foregroundStyle(CoffeeTheme.textPrimary)
                 .frame(width: 42, height: 42)
-                .background(CoffeeTheme.card)
-                .clipShape(Circle())
-                .overlay(Circle().stroke(CoffeeTheme.border, lineWidth: 1))
+                .interactiveGlassCircle()
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bounce)
     }
 
     private func metricPill(_ label: String, _ value: String) -> some View {
