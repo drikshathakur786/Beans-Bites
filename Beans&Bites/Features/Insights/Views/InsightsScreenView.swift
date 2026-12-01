@@ -141,7 +141,7 @@ struct InsightsScreenView: View {
                 statTile(
                     icon: "medal.fill",
                     title: "Palate Level",
-                    value: "Master",
+                    value: vm.palateLevelTitle,
                     subtitle: "Sensory Rating"
                 )
             }
@@ -198,7 +198,7 @@ struct InsightsScreenView: View {
                     .foregroundStyle(CoffeeTheme.textTertiary)
             }
 
-            Text("Your water-to-dose ratio consistency is within 96% optimal extraction range. Acidity and sweetness balance has peaked this week.")
+            Text(vm.consistencyInsight)
                 .font(.caption)
                 .foregroundStyle(CoffeeTheme.textSecondary)
                 .lineSpacing(3)

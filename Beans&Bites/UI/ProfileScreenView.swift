@@ -15,6 +15,7 @@ struct ProfileScreenView: View {
     @State private var editingDraft: StructuredRecipeGuide? = nil
     @State private var showEditProfile = false
     @State private var showInsights = false
+    @State private var showBeanCellar = false
     @State private var showSignOutConfirm = false
     @State private var structuredDrafts: [StructuredRecipeGuide] = []
 
@@ -70,7 +71,6 @@ struct ProfileScreenView: View {
 
     private var savedPairings: [BrewRitual] {
         profile.savedRituals
-            .filter { $0.pairing != nil }
             .sorted { $0.title < $1.title }
     }
 
@@ -87,6 +87,9 @@ struct ProfileScreenView: View {
 
                     // Quick Metrics Strip
                     metricsStrip
+
+                    // Coffee Lab Quick Access (Bean Cellar & Taste Insights)
+                    coffeeLabStrip
 
                     // Segmented Filter Control
                     CoffeeSegmentedPicker(
@@ -154,6 +157,9 @@ struct ProfileScreenView: View {
             .sheet(isPresented: $showInsights) {
                 InsightsScreenView()
             }
+            .sheet(isPresented: $showBeanCellar) {
+                BeanCellarScreenView()
+            }
             .confirmationDialog("Sign out of Beans & Bites?", isPresented: $showSignOutConfirm, titleVisibility: .visible) {
                 Button("Sign Out", role: .destructive) {
                     auth.signOut()
@@ -192,9 +198,10 @@ struct ProfileScreenView: View {
                     Image(systemName: "rosette")
                         .font(.system(size: 11, weight: .bold))
                         .foregroundStyle(CoffeeTheme.accentWarmGold)
-                    Text("Level 4 Craft Barista")
+                    Text(profile.subtitle.isEmpty ? "Level \(max(1, profile.user.level)) Brewer" : profile.subtitle)
                         .font(.caption2.weight(.bold))
                         .foregroundStyle(CoffeeTheme.textSecondary)
+                        .lineLimit(1)
                 }
                 .padding(.top, 2)
             }
@@ -217,6 +224,53 @@ struct ProfileScreenView: View {
             metricItem(title: "Brews", value: "\(profile.brewHistory.count)", icon: "cup.and.saucer.fill")
             metricItem(title: "Saved", value: "\(profile.savedRituals.count)", icon: "heart.fill")
             metricItem(title: "Published", value: "\(myRitualPosts.count)", icon: "sparkles")
+        }
+    }
+
+    // MARK: - Coffee Lab Strip
+    private var coffeeLabStrip: some View {
+        HStack(spacing: 12) {
+            Button {
+                showBeanCellar = true
+            } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "shippingbox.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(CoffeeTheme.accentPrimary)
+                    Text("Bean Cellar")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(CoffeeTheme.textPrimary)
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(CoffeeTheme.textTertiary)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+                .coffeeCard(cornerRadius: 14)
+            }
+            .buttonStyle(PressableBounceButtonStyle())
+
+            Button {
+                showInsights = true
+            } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "chart.line.uptrend.xyaxis")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(CoffeeTheme.accentWarmGold)
+                    Text("Taste Radar")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(CoffeeTheme.textPrimary)
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(CoffeeTheme.textTertiary)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+                .coffeeCard(cornerRadius: 14)
+            }
+            .buttonStyle(PressableBounceButtonStyle())
         }
     }
 
