@@ -204,6 +204,10 @@ final class BrewFlowViewModel: ObservableObject {
         guard !isTimerRunning else { return }
         isTimerRunning = true
 
+        let remaining = max(0, totalGuidedSeconds - elapsedSeconds)
+        let title = activeRitualTitle ?? "\(selectedMethod.rawValue.capitalized) Brew"
+        CoffeeNotificationManager.shared.scheduleBrewCompleteNotification(title: title, inSeconds: remaining)
+
         timerCancellable = Timer.publish(every: 1, on: .main, in: .common)
             .autoconnect()
             .sink { [weak self] _ in
@@ -215,6 +219,7 @@ final class BrewFlowViewModel: ObservableObject {
         isTimerRunning = false
         timerCancellable?.cancel()
         timerCancellable = nil
+        CoffeeNotificationManager.shared.cancelBrewNotifications()
     }
 
     func completeCurrentStepAndNext() {

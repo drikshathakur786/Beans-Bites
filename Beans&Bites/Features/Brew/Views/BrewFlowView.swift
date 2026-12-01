@@ -9,6 +9,7 @@ import UIKit
 struct BrewFlowView: View {
     @StateObject private var vm = BrewFlowViewModel()
     @Environment(\.dismiss) private var dismiss
+    @State private var didSaveBrew = false
 
     var ritual: BrewRitual?
 
@@ -200,70 +201,33 @@ struct BrewFlowView: View {
     // MARK: - Non-Interactive Recipe Setup View
     private var recipeSetupView: some View {
         VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 6) {
-                    Image(systemName: "lock.fill")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(CoffeeTheme.accentPrimary)
-                    Text("RECIPE SPECIFICATIONS")
-                        .font(.system(size: 11, weight: .bold))
-                        .tracking(1)
-                        .foregroundStyle(CoffeeTheme.accentPrimary)
-                }
-                .padding(.horizontal, 9)
-                .padding(.vertical, 4)
-                .background(CoffeeTheme.accentPrimary.opacity(0.12))
-                .clipShape(Capsule())
-
+            VStack(alignment: .leading, spacing: 4) {
                 Text("Prescribed Parameters")
                     .font(.title3.weight(.bold))
                     .foregroundStyle(CoffeeTheme.textPrimary)
 
-                Text("Crafted for \(vm.activeRitualTitle ?? "this authentic recipe"). Specifications are fixed to ensure traditional flavor balance.")
+                Text("Calibrated for \(vm.activeRitualTitle ?? "this ritual").")
                     .font(.subheadline)
                     .foregroundStyle(CoffeeTheme.textSecondary)
             }
 
-            VStack(spacing: 10) {
-                recipeSpecRow(
-                    icon: "scalemass.fill",
-                    title: "Coffee Dose",
-                    value: String(format: "%.1f g", vm.doseGrams),
-                    badge: "Prescribed"
-                )
+            let ratio = Double(vm.waterML) / max(1.0, vm.doseGrams)
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                recipeSpecTile(icon: "scalemass.fill", title: "Coffee Dose", value: String(format: "%.1f g", vm.doseGrams))
+                recipeSpecTile(icon: "drop.fill", title: "Water Target", value: "\(vm.waterML) ml · 1:\(String(format: "%.0f", ratio))")
+                recipeSpecTile(icon: "dial.medium", title: "Grind Size", value: vm.grindSize.rawValue.capitalized)
+                recipeSpecTile(icon: "flame.fill", title: "Roast", value: vm.roast.rawValue.capitalized)
+            }
 
-                let ratio = Double(vm.waterML) / max(1.0, vm.doseGrams)
+            if vm.totalGuidedSeconds > 0 {
+                let minutes = vm.totalGuidedSeconds / 60
+                let seconds = vm.totalGuidedSeconds % 60
                 recipeSpecRow(
-                    icon: "drop.fill",
-                    title: "Water Target",
-                    value: "\(vm.waterML) ml",
-                    badge: String(format: "Ratio 1:%.1f", ratio)
+                    icon: "timer",
+                    title: "Target Extraction Time",
+                    value: String(format: "%d:%02d min", minutes, seconds),
+                    badge: "\(vm.guidedSteps.count) Steps"
                 )
-
-                recipeSpecRow(
-                    icon: "dial.medium",
-                    title: "Grind Size",
-                    value: vm.grindSize.rawValue.capitalized,
-                    badge: "Optimal"
-                )
-
-                recipeSpecRow(
-                    icon: "flame.fill",
-                    title: "Roast Level",
-                    value: vm.roast.rawValue.capitalized,
-                    badge: "Recommended"
-                )
-
-                if vm.totalGuidedSeconds > 0 {
-                    let minutes = vm.totalGuidedSeconds / 60
-                    let seconds = vm.totalGuidedSeconds % 60
-                    recipeSpecRow(
-                        icon: "timer",
-                        title: "Target Extraction Time",
-                        value: String(format: "%d:%02d min", minutes, seconds),
-                        badge: "\(vm.guidedSteps.count) Steps"
-                    )
-                }
             }
 
             HStack(spacing: 12) {
@@ -308,6 +272,24 @@ struct BrewFlowView: View {
             }
             .padding(.top, 4)
         }
+    }
+
+    private func recipeSpecTile(icon: String, title: String, value: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Image(systemName: icon)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(CoffeeTheme.accentPrimary)
+            Text(title)
+                .font(.caption2)
+                .foregroundStyle(CoffeeTheme.textSecondary)
+            Text(value)
+                .font(.subheadline.weight(.bold))
+                .foregroundStyle(CoffeeTheme.textPrimary)
+                .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .coffeeCard(cornerRadius: 16)
     }
 
     private func recipeSpecRow(icon: String, title: String, value: String, badge: String? = nil) -> some View {
@@ -717,25 +699,33 @@ struct BrewFlowView: View {
                     let generator = UINotificationFeedbackGenerator()
                     generator.notificationOccurred(.success)
                     vm.saveBrewLog()
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                        didSaveBrew = true
+                    }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
+                        vm.reset()
+                        dismiss()
+                    }
                 } label: {
                     HStack(spacing: 6) {
-                        Image(systemName: "checkmark.circle.fill")
-                        Text("Save to Brew History")
+                        Image(systemName: didSaveBrew ? "checkmark.seal.fill" : "checkmark.circle.fill")
+                        Text(didSaveBrew ? "Saved to Brew History" : "Save to Brew History")
                             .font(.headline.weight(.bold))
                     }
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
-                    .background(CoffeeTheme.accentPrimary)
+                    .background(didSaveBrew ? CoffeeTheme.accentSuccess : CoffeeTheme.accentPrimary)
                     .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .shadow(color: CoffeeTheme.accentPrimary.opacity(0.3), radius: 6, y: 3)
+                    .shadow(color: (didSaveBrew ? CoffeeTheme.accentSuccess : CoffeeTheme.accentPrimary).opacity(0.3), radius: 6, y: 3)
                 }
+                .disabled(didSaveBrew)
 
                 Button {
                     vm.reset()
                     dismiss()
                 } label: {
-                    Text("Done")
+                    Text("Close")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(CoffeeTheme.textSecondary)
                         .frame(maxWidth: .infinity)

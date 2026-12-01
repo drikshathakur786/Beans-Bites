@@ -9,12 +9,15 @@ import UIKit
 struct ProfileScreenView: View {
     @ObservedObject private var store = AppDataStore.shared
     @ObservedObject private var auth = AuthDataModel.shared
+    @ObservedObject private var notifications = CoffeeNotificationManager.shared
 
-    @State private var contentTab: ProfileContentTab = .publishedRecipes
+    @State private var contentTab: ProfileContentTab = .savedPairings
     @State private var showComposer = false
     @State private var editingDraft: StructuredRecipeGuide? = nil
     @State private var showEditProfile = false
     @State private var showInsights = false
+    @State private var showBeanCellar = false
+    @State private var showNotifications = false
     @State private var showSignOutConfirm = false
     @State private var structuredDrafts: [StructuredRecipeGuide] = []
 
@@ -70,7 +73,6 @@ struct ProfileScreenView: View {
 
     private var savedPairings: [BrewRitual] {
         profile.savedRituals
-            .filter { $0.pairing != nil }
             .sorted { $0.title < $1.title }
     }
 
@@ -82,20 +84,19 @@ struct ProfileScreenView: View {
         NavigationStack {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 20) {
-                    // Apple ID Style Profile Header Card
+                    // Clean Native Account Header
                     profileSummaryCard
 
-                    // Quick Metrics Strip
-                    metricsStrip
+                    // Single Native Grouped Coffee & Notification Settings List
+                    coffeeToolsCard
 
-                    // Segmented Filter Control
-                    CoffeeSegmentedPicker(
-                        selection: $contentTab,
-                        items: ProfileContentTab.allCases,
-                        title: { $0.title },
-                        icon: { $0.icon }
-                    )
-                    .padding(.vertical, 4)
+                    // Native iOS Segmented Control (3 clean tabs)
+                    Picker("Profile Content", selection: $contentTab) {
+                        ForEach(ProfileContentTab.allCases, id: \.self) { tab in
+                            Text(tab.title).tag(tab)
+                        }
+                    }
+                    .pickerStyle(.segmented)
 
                     // Tab Content List
                     tabContentSection
@@ -112,28 +113,12 @@ struct ProfileScreenView: View {
             .navigationBarTitleDisplayMode(.large)
             .onAppear { loadStructuredDrafts() }
             .toolbar {
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    // Insights
-                    Button {
-                        let generator = UIImpactFeedbackGenerator(style: .light)
-                        generator.impactOccurred()
-                        showInsights = true
-                    } label: {
-                        Image(systemName: "chart.line.uptrend.xyaxis")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(CoffeeTheme.accentPrimary)
-                    }
-                    .accessibilityLabel("Sensory insights")
-
-                    // Edit
-                    Button {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Edit") {
                         showEditProfile = true
-                    } label: {
-                        Image(systemName: "pencil")
-                            .font(.system(size: 15, weight: .semibold))
-                            .foregroundStyle(CoffeeTheme.accentPrimary)
                     }
-                    .accessibilityLabel("Edit profile")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(CoffeeTheme.accentPrimary)
                 }
             }
             .sheet(isPresented: $showComposer, onDismiss: loadStructuredDrafts) {
@@ -153,6 +138,14 @@ struct ProfileScreenView: View {
             }
             .sheet(isPresented: $showInsights) {
                 InsightsScreenView()
+            }
+            .sheet(isPresented: $showBeanCellar) {
+                BeanCellarScreenView()
+            }
+            .sheet(isPresented: $showNotifications) {
+                NotificationSettingsSheet()
+                    .presentationDetents([.medium, .large])
+                    .presentationCornerRadius(28)
             }
             .confirmationDialog("Sign out of Beans & Bites?", isPresented: $showSignOutConfirm, titleVisibility: .visible) {
                 Button("Sign Out", role: .destructive) {
@@ -177,7 +170,7 @@ struct ProfileScreenView: View {
     // MARK: - Profile Summary Card
     private var profileSummaryCard: some View {
         HStack(spacing: 16) {
-            avatarView(size: 72)
+            avatarView(size: 64)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(profile.user.displayName)
@@ -188,78 +181,145 @@ struct ProfileScreenView: View {
                     .font(.subheadline)
                     .foregroundStyle(CoffeeTheme.accentPrimary)
 
-                HStack(spacing: 6) {
-                    Image(systemName: "rosette")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(CoffeeTheme.accentWarmGold)
-                    Text("Level 4 Craft Barista")
-                        .font(.caption2.weight(.bold))
-                        .foregroundStyle(CoffeeTheme.textSecondary)
-                }
-                .padding(.top, 2)
+                Text("\(profile.brewHistory.count) brews · \(profile.savedRituals.count) saved · \(myRitualPosts.count) shared")
+                    .font(.caption)
+                    .foregroundStyle(CoffeeTheme.textSecondary)
+                    .lineLimit(1)
             }
 
             Spacer()
         }
         .padding(16)
-        .background(CoffeeTheme.card)
-        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .stroke(CoffeeTheme.border, lineWidth: 0.8)
-        )
-        .shadow(color: CoffeeTheme.shadow, radius: 6, x: 0, y: 2)
+        .glassCard(cornerRadius: 20)
     }
 
-    // MARK: - Metrics Strip
-    private var metricsStrip: some View {
-        HStack(spacing: 12) {
-            metricItem(title: "Brews", value: "\(profile.brewHistory.count)", icon: "cup.and.saucer.fill")
-            metricItem(title: "Saved", value: "\(profile.savedRituals.count)", icon: "heart.fill")
-            metricItem(title: "Published", value: "\(myRitualPosts.count)", icon: "sparkles")
-        }
-    }
-
-    private func metricItem(title: String, value: String, icon: String) -> some View {
-        VStack(spacing: 4) {
-            HStack(spacing: 4) {
-                Image(systemName: icon)
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(CoffeeTheme.accentPrimary)
-                Text(value)
-                    .font(.headline.weight(.bold))
-                    .foregroundStyle(CoffeeTheme.textPrimary)
+    // MARK: - Coffee Tools & Notifications Grouped List
+    private var coffeeToolsCard: some View {
+        VStack(spacing: 0) {
+            toolsRow(
+                icon: "camera.viewfinder",
+                tint: CoffeeTheme.accentPrimary,
+                title: "Bean Cellar & Bag Scanner",
+                detail: nil
+            ) {
+                showBeanCellar = true
             }
-            Text(title)
-                .font(.caption2.weight(.medium))
-                .foregroundStyle(CoffeeTheme.textTertiary)
+
+            Divider().padding(.leading, 54)
+
+            toolsRow(
+                icon: "chart.line.uptrend.xyaxis",
+                tint: CoffeeTheme.accentWarmGold,
+                title: "Taste Insights",
+                detail: nil
+            ) {
+                showInsights = true
+            }
+
+            Divider().padding(.leading, 54)
+
+            toolsRow(
+                icon: "bell.badge.fill",
+                tint: CoffeeTheme.accentSuccess,
+                title: "Notifications",
+                detail: notificationStatusSummary
+            ) {
+                showNotifications = true
+            }
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 12)
-        .background(CoffeeTheme.card)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .stroke(CoffeeTheme.border, lineWidth: 0.8)
-        )
+        .coffeeCard(cornerRadius: 18)
+    }
+
+    private var notificationStatusSummary: String {
+        if notifications.dailyReminderEnabled {
+            return "Daily \(notifications.dailyReminderTime.formatted(date: .omitted, time: .shortened))"
+        }
+        return notifications.brewTimerAlertsEnabled ? "Timer alerts" : "Off"
+    }
+
+    private func toolsRow(
+        icon: String,
+        tint: Color,
+        title: String,
+        detail: String?,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: icon)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(tint)
+                    .frame(width: 30, height: 30)
+                    .background(tint.opacity(0.12))
+                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+
+                Text(title)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(CoffeeTheme.textPrimary)
+
+                Spacer()
+
+                if let detail {
+                    Text(detail)
+                        .font(.caption)
+                        .foregroundStyle(CoffeeTheme.textSecondary)
+                }
+
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(CoffeeTheme.textTertiary)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     // MARK: - Tab Content Section
     @ViewBuilder
     private var tabContentSection: some View {
         switch contentTab {
+        case .savedPairings:
+            if savedPairings.isEmpty {
+                emptyPlaceholder(
+                    icon: "heart",
+                    title: "No Saved Recipes",
+                    message: "Tap the heart on any recipe to save it here."
+                )
+            } else {
+                VStack(spacing: 12) {
+                    ForEach(savedPairings) { ritual in
+                        NavigationLink(destination: BrewDetailView(ritualID: ritual.id)) {
+                            savedRitualCard(ritual)
+                        }
+                        .buttonStyle(PressableBounceButtonStyle())
+                    }
+                }
+            }
+
         case .publishedRecipes:
-            if myRitualPosts.isEmpty {
+            if myRitualPosts.isEmpty && structuredDrafts.isEmpty {
                 emptyPlaceholder(
                     icon: "cup.and.saucer",
-                    title: "No Published Recipes",
-                    message: "Craft your own recipe with custom ratios and share it.",
+                    title: "No Custom Recipes",
+                    message: "Create a simple recipe with your preferred coffee ratio.",
                     ctaTitle: "Create Recipe"
                 ) {
                     showComposer = true
                 }
             } else {
-                VStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 12) {
+                    if !structuredDrafts.isEmpty {
+                        Text("DRAFTS")
+                            .font(.caption2.weight(.bold))
+                            .tracking(1)
+                            .foregroundStyle(CoffeeTheme.textTertiary)
+                        ForEach(structuredDrafts) { draft in
+                            structuredDraftCard(draft)
+                        }
+                    }
+
                     ForEach(myRitualPosts) { post in
                         NavigationLink(destination: BrewDetailView(ritualID: post.ritual.id)) {
                             publishedRecipeCard(post)
@@ -282,70 +342,18 @@ struct ProfileScreenView: View {
                 }
             }
 
-        case .savedPairings:
-            if savedPairings.isEmpty {
-                emptyPlaceholder(
-                    icon: "heart",
-                    title: "No Saved Recipes",
-                    message: "Tap the heart on any recipe or tasting pairing to save it here."
-                )
-            } else {
-                VStack(spacing: 12) {
-                    ForEach(savedPairings) { ritual in
-                        NavigationLink(destination: BrewDetailView(ritualID: ritual.id)) {
-                            savedRitualCard(ritual)
-                        }
-                        .buttonStyle(PressableBounceButtonStyle())
-                    }
-                }
-            }
-
         case .history:
             if recentHistory.isEmpty {
                 emptyPlaceholder(
                     icon: "clock.arrow.circlepath",
                     title: "No Brews Logged Yet",
-                    message: "Complete a guided brew session to track your extraction history."
+                    message: "Complete a guided brew to see your cup history here."
                 )
             } else {
                 VStack(spacing: 10) {
                     ForEach(recentHistory) { log in
                         historyCard(log)
                     }
-                }
-            }
-
-        case .drafts:
-            if structuredDrafts.isEmpty {
-                emptyPlaceholder(
-                    icon: "pencil.and.list.clipboard",
-                    title: "No Saved Drafts",
-                    message: "Recipes you save as drafts will appear here.",
-                    ctaTitle: "Start New Recipe"
-                ) {
-                    showComposer = true
-                }
-            } else {
-                VStack(spacing: 10) {
-                    ForEach(structuredDrafts) { draft in
-                        structuredDraftCard(draft)
-                    }
-                    Button {
-                        showComposer = true
-                    } label: {
-                        Label("New Recipe", systemImage: "plus")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(CoffeeTheme.accentPrimary)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                            .background(CoffeeTheme.accentPrimary.opacity(0.08))
-                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .stroke(CoffeeTheme.accentPrimary.opacity(0.35), lineWidth: 1)
-                            )
-                    }
-                    .buttonStyle(.plain)
                 }
             }
         }
@@ -670,39 +678,6 @@ struct ProfileScreenView: View {
         return "\(seconds / day)d ago"
     }
 
-    private var draftCard: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("DRAFT IN PROGRESS")
-                    .font(.system(size: 10, weight: .bold))
-                    .tracking(1)
-                    .foregroundStyle(CoffeeTheme.accentPrimary)
-
-                Text(store.communityDraft.coffeeOriginOrBlend.isEmpty ? "Untitled Ritual" : store.communityDraft.coffeeOriginOrBlend)
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(CoffeeTheme.textPrimary)
-
-                Text("Tap to resume editing before publishing")
-                    .font(.caption2)
-                    .foregroundStyle(CoffeeTheme.textSecondary)
-            }
-
-            Spacer()
-
-            Image(systemName: "pencil.circle.fill")
-                .font(.system(size: 24))
-                .foregroundStyle(CoffeeTheme.accentPrimary)
-        }
-        .padding(14)
-        .background(CoffeeTheme.card)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(CoffeeTheme.accentPrimary.opacity(0.4), lineWidth: 1)
-        )
-        .onTapGesture { showComposer = true }
-    }
-
     private func emptyPlaceholder(
         icon: String,
         title: String,
@@ -831,26 +806,111 @@ struct ProfileScreenView: View {
 }
 
 private enum ProfileContentTab: CaseIterable {
-    case publishedRecipes
     case savedPairings
+    case publishedRecipes
     case history
-    case drafts
 
     var title: String {
         switch self {
-        case .publishedRecipes: return "Published"
         case .savedPairings: return "Saved"
+        case .publishedRecipes: return "My Recipes"
         case .history: return "History"
-        case .drafts: return "Drafts"
         }
     }
+}
 
-    var icon: String {
-        switch self {
-        case .publishedRecipes: return "cup.and.saucer"
-        case .savedPairings: return "bookmark"
-        case .history: return "clock"
-        case .drafts: return "pencil"
+private struct NotificationSettingsSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var notifications = CoffeeNotificationManager.shared
+
+    @State private var statusFeedback: String?
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Toggle("Brew Timer Alerts", isOn: Binding(
+                        get: { notifications.brewTimerAlertsEnabled },
+                        set: { newValue in
+                            Task {
+                                let granted = await notifications.setBrewTimerAlerts(enabled: newValue)
+                                if newValue && !granted {
+                                    statusFeedback = "Enable Notifications for Beans & Bites in iPhone Settings."
+                                }
+                            }
+                        }
+                    ))
+                    .tint(CoffeeTheme.accentPrimary)
+                } header: {
+                    Text("Guided Brew")
+                } footer: {
+                    Text("Get alerted when your coffee timer finishes while you're away from the app.")
+                }
+
+                Section {
+                    Toggle("Daily Coffee Reminder", isOn: Binding(
+                        get: { notifications.dailyReminderEnabled },
+                        set: { newValue in
+                            Task {
+                                let granted = await notifications.setDailyReminder(enabled: newValue)
+                                if newValue && !granted {
+                                    statusFeedback = "Enable Notifications for Beans & Bites in iPhone Settings."
+                                } else {
+                                    statusFeedback = nil
+                                }
+                            }
+                        }
+                    ))
+                    .tint(CoffeeTheme.accentPrimary)
+
+                    if notifications.dailyReminderEnabled {
+                        DatePicker(
+                            "Reminder Time",
+                            selection: Binding(
+                                get: { notifications.dailyReminderTime },
+                                set: { newTime in
+                                    Task {
+                                        _ = await notifications.setDailyReminder(enabled: true, time: newTime)
+                                    }
+                                }
+                            ),
+                            displayedComponents: .hourAndMinute
+                        )
+                    }
+                } header: {
+                    Text("Daily Routine")
+                }
+
+                Section {
+                    Button("Send Test Notification") {
+                        Task {
+                            let sent = await notifications.sendTestNotification()
+                            statusFeedback = sent
+                                ? "Test alert scheduled — arriving in 2 seconds."
+                                : "Enable Notifications in iPhone Settings to receive alerts."
+                        }
+                    }
+                    .foregroundStyle(CoffeeTheme.accentPrimary)
+
+                    if let statusFeedback {
+                        Text(statusFeedback)
+                            .font(.caption)
+                            .foregroundStyle(CoffeeTheme.textSecondary)
+                    }
+                }
+            }
+            .navigationTitle("Notifications")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done") { dismiss() }
+                        .fontWeight(.semibold)
+                        .foregroundStyle(CoffeeTheme.accentPrimary)
+                }
+            }
+            .task {
+                await notifications.refreshAuthorizationStatus()
+            }
         }
     }
 }

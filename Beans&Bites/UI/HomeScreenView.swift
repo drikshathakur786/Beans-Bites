@@ -12,7 +12,10 @@ struct HomeScreenView: View {
     private var featured: BrewRitual { store.featuredRitual }
     @State private var showFeaturedDetail: Bool = false
     @State private var showBaristaSheet: Bool = false
+    @State private var showBeanCellar: Bool = false
+    @State private var showInsights: Bool = false
     @State private var selectedRitualForBrew: BrewRitual?
+    @State private var selectedMethodRitual: BrewRitual?
 
     private var streakDays: Int { max(1, min(30, store.profile.stats.ritualsCount / 3)) }
 
@@ -39,18 +42,18 @@ struct HomeScreenView: View {
         NavigationStack {
             ZStack(alignment: .bottomTrailing) {
                 ScrollView(showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 24) {
+                    VStack(alignment: .leading, spacing: 22) {
                         // Editorial Date & Greeting Subheader
                         subHeaderGreeting
 
                         // Hero Featured Ritual Card
                         heroFeaturedRitualCard
 
-                        // Quick Methods Inset Section
+                        // Quick Methods Strip
                         methodsSection
 
-                        // Smart Barista Assistant Callout
-                        baristaAssistantCallout
+                        // Quick Tools: Bean Cellar & Sensory Insights
+                        quickToolsStrip
 
                         // Recent Extraction Sessions
                         recentSessionsSection
@@ -74,8 +77,17 @@ struct HomeScreenView: View {
             .navigationDestination(isPresented: $showFeaturedDetail) {
                 BrewDetailView(ritualID: featured.id)
             }
+            .navigationDestination(item: $selectedMethodRitual) { ritual in
+                BrewDetailView(ritualID: ritual.id)
+            }
             .sheet(item: $selectedRitualForBrew) { ritual in
                 BrewFlowView(ritual: ritual)
+            }
+            .sheet(isPresented: $showBeanCellar) {
+                BeanCellarScreenView()
+            }
+            .sheet(isPresented: $showInsights) {
+                InsightsScreenView()
             }
             .sheet(isPresented: $showBaristaSheet) {
                 SmartBaristaSheetView { ritual in
@@ -109,21 +121,13 @@ struct HomeScreenView: View {
 
     // MARK: - Hero Featured Ritual Card
     private var heroFeaturedRitualCard: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 14) {
             // Header Tags
             HStack {
-                HStack(spacing: 5) {
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 10, weight: .bold))
-                    Text("FEATURED RITUAL")
-                        .font(.system(size: 10, weight: .bold))
-                        .tracking(1)
-                }
-                .foregroundStyle(CoffeeTheme.accentWarmGold)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(Color.black.opacity(0.3))
-                .clipShape(Capsule())
+                Text("TODAY'S PICK")
+                    .font(.system(size: 10, weight: .bold))
+                    .tracking(1.1)
+                    .foregroundStyle(CoffeeTheme.accentWarmGold)
 
                 Spacer()
 
@@ -131,82 +135,54 @@ struct HomeScreenView: View {
                     Image(systemName: methodIcon(for: featured.method))
                         .font(.system(size: 10, weight: .bold))
                     Text(featured.method.rawValue.capitalized)
-                        .font(.system(size: 11, weight: .bold))
+                        .font(.system(size: 11, weight: .semibold))
                 }
-                .foregroundStyle(.white.opacity(0.9))
+                .foregroundStyle(.white.opacity(0.95))
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
-                .background(Color.white.opacity(0.15))
-                .clipShape(Capsule())
+                .background(.ultraThinMaterial, in: Capsule())
             }
 
-            // Title & Bean Information
+            // Title & Beginner-Friendly Measurements
             VStack(alignment: .leading, spacing: 6) {
                 Text(featured.title)
-                    .font(.system(size: 28, weight: .bold, design: .rounded))
+                    .font(.system(size: 25, weight: .bold, design: .rounded))
                     .foregroundStyle(.white)
                     .lineLimit(2)
 
-                Text("\(featured.bean.name) • \(featured.bean.origin)")
-                    .font(.subheadline)
-                    .foregroundStyle(Color.white.opacity(0.8))
+                Text("\(Int(featured.metrics.doseGrams))g coffee · \(featured.metrics.waterMilliliters)ml water · \(TimeFormatting.mmss(from: featured.metrics.targetTimeSeconds))")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(Color.white.opacity(0.84))
                     .lineLimit(1)
             }
 
-            // Translucent Specs Pill
-            HStack(spacing: 12) {
-                heroSpecItem(icon: "scalemass.fill", text: "\(Int(featured.metrics.doseGrams))g")
-                Text("•").foregroundStyle(Color.white.opacity(0.4))
-                heroSpecItem(icon: "drop.fill", text: "\(featured.metrics.waterMilliliters)ml")
-                Text("•").foregroundStyle(Color.white.opacity(0.4))
-                heroSpecItem(icon: "timer", text: TimeFormatting.mmss(from: featured.metrics.targetTimeSeconds))
-                Text("•").foregroundStyle(Color.white.opacity(0.4))
-                heroSpecItem(icon: "thermometer.medium", text: "\(featured.metrics.temperatureCelsius)°C")
-                Spacer()
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background(Color.white.opacity(0.12))
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-
-            // Action Buttons
-            HStack(spacing: 12) {
-                Button {
-                    let generator = UIImpactFeedbackGenerator(style: .medium)
-                    generator.impactOccurred()
-                    selectedRitualForBrew = featured
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "play.fill")
-                            .font(.system(size: 12, weight: .bold))
-                        Text("Start Brew")
-                            .font(.subheadline.weight(.bold))
-                    }
-                    .foregroundStyle(Color(hex: "2B1808"))
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                    .background(Color.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .shadow(color: Color.black.opacity(0.15), radius: 8, y: 4)
+            // Primary Action
+            Button {
+                let generator = UIImpactFeedbackGenerator(style: .medium)
+                generator.impactOccurred()
+                selectedRitualForBrew = featured
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "play.fill")
+                        .font(.system(size: 12, weight: .bold))
+                    Text("Start Guided Brew")
+                        .font(.subheadline.weight(.bold))
                 }
-                .buttonStyle(.bounce)
-
-                Button {
-                    showFeaturedDetail = true
-                } label: {
-                    Text("Recipe Details")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 18)
-                        .padding(.vertical, 14)
-                        .background(Color.white.opacity(0.18))
-                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                }
-                .buttonStyle(.bounce)
+                .foregroundStyle(Color(hex: "2B1808"))
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 13)
+                .background(Color.white)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .shadow(color: Color.black.opacity(0.15), radius: 8, y: 4)
             }
-            .padding(.top, 4)
+            .buttonStyle(.bounce)
+            .padding(.top, 2)
         }
         .padding(20)
+        .contentShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .onTapGesture {
+            showFeaturedDetail = true
+        }
         .background(
             ZStack {
                 if let uiImg = UIImage.recipeImage(named: featured.imageName) {
@@ -216,8 +192,8 @@ struct HomeScreenView: View {
                         .overlay(
                             LinearGradient(
                                 colors: [
-                                    Color(hex: "2A180D").opacity(0.85),
-                                    Color(hex: "180C06").opacity(0.95)
+                                    Color(hex: "2A180D").opacity(0.78),
+                                    Color(hex: "180C06").opacity(0.94)
                                 ],
                                 startPoint: .top,
                                 endPoint: .bottom
@@ -243,20 +219,9 @@ struct HomeScreenView: View {
         .shadow(color: Color.black.opacity(0.12), radius: 14, x: 0, y: 6)
     }
 
-    private func heroSpecItem(icon: String, text: String) -> some View {
-        HStack(spacing: 4) {
-            Image(systemName: icon)
-                .font(.system(size: 10))
-                .foregroundStyle(CoffeeTheme.accentWarmGold)
-            Text(text)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(.white)
-        }
-    }
-
     // MARK: - Brew Methods Section
     private var methodsSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("BREW METHODS")
                     .font(.footnote.weight(.bold))
@@ -265,7 +230,7 @@ struct HomeScreenView: View {
 
                 Spacer()
 
-                Button("View All") {
+                Button("See All") {
                     store.setSelectedTab(.brew)
                 }
                 .font(.caption.weight(.semibold))
@@ -273,159 +238,126 @@ struct HomeScreenView: View {
             }
 
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 12) {
-                    methodPill(title: "Pour Over", method: .v60, icon: "drop.fill", ratio: "1:16")
-                    methodPill(title: "Espresso", method: .espresso, icon: "cup.and.saucer.fill", ratio: "1:2")
-                    methodPill(title: "AeroPress", method: .aeropress, icon: "cylinder.split.1x2.fill", ratio: "1:14")
-                    methodPill(title: "French Press", method: .frenchPress, icon: "water.waves", ratio: "1:12")
-                    methodPill(title: "Cold Brew", method: .coldBrew, icon: "snowflake", ratio: "1:8")
+                HStack(spacing: 10) {
+                    methodPill(title: "Pour Over", method: .v60, icon: "drop.fill")
+                    methodPill(title: "Espresso", method: .espresso, icon: "cup.and.saucer.fill")
+                    methodPill(title: "AeroPress", method: .aeropress, icon: "cylinder.split.1x2.fill")
+                    methodPill(title: "French Press", method: .frenchPress, icon: "water.waves")
+                    methodPill(title: "Cold Brew", method: .coldBrew, icon: "snowflake")
                 }
             }
         }
     }
 
-    private func methodPill(title: String, method: BrewMethod, icon: String, ratio: String) -> some View {
+    private func methodPill(title: String, method: BrewMethod, icon: String) -> some View {
         Button {
             let matching = (store.curatedRituals + store.trendingRituals + [store.featuredRitual]).first { $0.method == method }
             if let matching {
-                selectedRitualForBrew = matching
+                selectedMethodRitual = matching
             } else {
                 store.setSelectedTab(.brew)
             }
         } label: {
-            VStack(alignment: .leading, spacing: 8) {
-                ZStack {
-                    Circle()
-                        .fill(CoffeeTheme.accentPrimary.opacity(0.12))
-                        .frame(width: 40, height: 40)
-                    Image(systemName: icon)
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(CoffeeTheme.accentPrimary)
-                }
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(CoffeeTheme.textPrimary)
-
-                    Text(ratio)
-                        .font(.caption2.weight(.medium))
-                        .foregroundStyle(CoffeeTheme.textSecondary)
-                }
+            HStack(spacing: 8) {
+                Image(systemName: icon)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(CoffeeTheme.accentPrimary)
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(CoffeeTheme.textPrimary)
             }
-            .frame(width: 115, alignment: .leading)
-            .padding(14)
-            .coffeeCard(cornerRadius: 18)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .glassCard(cornerRadius: 14)
         }
         .buttonStyle(.bounce)
     }
 
-    // MARK: - Barista Assistant Callout
-    private var baristaAssistantCallout: some View {
-        Button {
-            let generator = UIImpactFeedbackGenerator(style: .medium)
-            generator.impactOccurred()
-            showBaristaSheet = true
-        } label: {
-            VStack(alignment: .leading, spacing: 14) {
-                // Top Badge Header
-                HStack {
-                    HStack(spacing: 6) {
-                        Image(systemName: "sparkles")
-                            .font(.system(size: 11, weight: .bold))
-                        Text("AI SMART BARISTA")
-                            .font(.system(size: 11, weight: .bold))
-                            .tracking(1.2)
+    // MARK: - Quick Tools Strip
+    private var quickToolsStrip: some View {
+        HStack(spacing: 12) {
+            Button {
+                showBeanCellar = true
+            } label: {
+                HStack(spacing: 10) {
+                    ZStack {
+                        Circle()
+                            .fill(CoffeeTheme.accentPrimary.opacity(0.12))
+                            .frame(width: 36, height: 36)
+                        Image(systemName: "camera.viewfinder")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(CoffeeTheme.accentPrimary)
                     }
-                    .foregroundStyle(CoffeeTheme.accentWarmGold)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(CoffeeTheme.accentWarmGold.opacity(0.14))
-                    .clipShape(Capsule())
-
-                    Spacer()
-
-                    Image(systemName: "arrow.up.right.circle.fill")
-                        .font(.system(size: 20, weight: .semibold))
-                        .foregroundStyle(CoffeeTheme.accentPrimary)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Bean Cellar")
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(CoffeeTheme.textPrimary)
+                        Text("Scan bags & stash")
+                            .font(.caption2)
+                            .foregroundStyle(CoffeeTheme.textSecondary)
+                    }
+                    Spacer(minLength: 0)
                 }
-
-                // Headline & Subtitle
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Tailor Today's Brew")
-                        .font(.title3.weight(.bold))
-                        .foregroundStyle(CoffeeTheme.textPrimary)
-
-                    Text("Tell me your mood, roast depth & desired intensity — get an instant precision extraction ritual.")
-                        .font(.subheadline)
-                        .foregroundStyle(CoffeeTheme.textSecondary)
-                        .lineLimit(2)
-                }
-
-                // Interactive CTA Bar
-                HStack(spacing: 8) {
-                    Image(systemName: "wand.and.stars")
-                        .font(.subheadline.weight(.semibold))
-                    Text("Ask Smart Barista")
-                        .font(.subheadline.weight(.bold))
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.caption.weight(.bold))
-                }
-                .foregroundStyle(.white)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 11)
-                .background(
-                    LinearGradient(
-                        colors: [
-                            CoffeeTheme.accentPrimary,
-                            Color(red: 0.72, green: 0.34, blue: 0.16)
-                        ],
-                        startPoint: .leading,
-                        endPoint: .trailing
-                    )
-                )
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .padding(12)
+                .glassCard(cornerRadius: 16)
             }
-            .padding(18)
-            .background(
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .fill(CoffeeTheme.card)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 22, style: .continuous)
-                            .stroke(
-                                LinearGradient(
-                                    colors: [
-                                        CoffeeTheme.accentWarmGold.opacity(0.4),
-                                        CoffeeTheme.borderSubtle,
-                                        CoffeeTheme.borderSubtle.opacity(0.3)
-                                    ],
-                                    startPoint: .topLeading,
-                                    endPoint: .bottomTrailing
-                                ),
-                                lineWidth: 1.2
-                            )
-                    )
-            )
-            .shadow(color: CoffeeTheme.accentPrimary.opacity(0.12), radius: 10, y: 5)
+            .buttonStyle(.bounce)
+
+            Button {
+                showInsights = true
+            } label: {
+                HStack(spacing: 10) {
+                    ZStack {
+                        Circle()
+                            .fill(CoffeeTheme.accentWarmGold.opacity(0.14))
+                            .frame(width: 36, height: 36)
+                        Image(systemName: "chart.line.uptrend.xyaxis")
+                            .font(.system(size: 15, weight: .semibold))
+                            .foregroundStyle(CoffeeTheme.accentWarmGold)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Taste Radar")
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(CoffeeTheme.textPrimary)
+                        Text("Palate insights")
+                            .font(.caption2)
+                            .foregroundStyle(CoffeeTheme.textSecondary)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(12)
+                .glassCard(cornerRadius: 16)
+            }
+            .buttonStyle(.bounce)
         }
-        .buttonStyle(.bounce)
     }
 
     // MARK: - Recent Sessions Section
     private var recentSessionsSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("RECENT SESSIONS")
-                .font(.footnote.weight(.bold))
-                .tracking(1)
-                .foregroundStyle(CoffeeTheme.textSecondary)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("RECENT SESSIONS")
+                    .font(.footnote.weight(.bold))
+                    .tracking(1)
+                    .foregroundStyle(CoffeeTheme.textSecondary)
+
+                Spacer()
+
+                if !store.profile.brewHistory.isEmpty {
+                    NavigationLink(destination: BrewHistoryView()) {
+                        Text("History")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(CoffeeTheme.accentPrimary)
+                    }
+                }
+            }
 
             if store.profile.brewHistory.isEmpty {
                 HStack(spacing: 12) {
                     Image(systemName: "cup.and.saucer")
                         .font(.title3)
                         .foregroundStyle(CoffeeTheme.textTertiary)
-                    Text("No brews recorded yet. Start today's ritual above!")
+                    Text("No brews recorded yet. Start today's ritual above.")
                         .font(.caption)
                         .foregroundStyle(CoffeeTheme.textSecondary)
                     Spacer()
@@ -439,9 +371,9 @@ struct HomeScreenView: View {
                             ZStack {
                                 Circle()
                                     .fill(CoffeeTheme.cardAlt)
-                                    .frame(width: 38, height: 38)
+                                    .frame(width: 36, height: 36)
                                 Image(systemName: methodIcon(for: log.method))
-                                    .font(.system(size: 15))
+                                    .font(.system(size: 14))
                                     .foregroundStyle(CoffeeTheme.accentPrimary)
                             }
 
@@ -451,20 +383,25 @@ struct HomeScreenView: View {
                                     .foregroundStyle(CoffeeTheme.textPrimary)
                                     .lineLimit(1)
 
-                                Text("\(log.method.rawValue.capitalized) • \(log.brewTemperatureCelsius)°C • \(TimeFormatting.mmss(from: log.durationSeconds))")
+                                Text("\(log.method.rawValue.capitalized) · \(TimeFormatting.mmss(from: log.durationSeconds))")
                                     .font(.caption2)
                                     .foregroundStyle(CoffeeTheme.textSecondary)
                             }
 
                             Spacer()
 
-                            HStack(spacing: 2) {
-                                ForEach(1...5, id: \.self) { star in
-                                    Image(systemName: star <= log.rating ? "star.fill" : "star")
-                                        .font(.caption2)
-                                        .foregroundStyle(star <= log.rating ? CoffeeTheme.accentWarmGold : Color.gray.opacity(0.25))
-                                }
+                            HStack(spacing: 3) {
+                                Image(systemName: "star.fill")
+                                    .font(.caption2)
+                                    .foregroundStyle(CoffeeTheme.accentWarmGold)
+                                Text("\(log.rating)")
+                                    .font(.caption.weight(.bold))
+                                    .foregroundStyle(CoffeeTheme.textPrimary)
                             }
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(CoffeeTheme.cardAlt)
+                            .clipShape(Capsule())
                         }
                         .padding(.vertical, 12)
                         .padding(.horizontal, 16)
@@ -475,13 +412,7 @@ struct HomeScreenView: View {
                         }
                     }
                 }
-                .background(CoffeeTheme.card)
-                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .stroke(CoffeeTheme.border, lineWidth: 0.8)
-                )
-                .shadow(color: CoffeeTheme.shadow, radius: 8, x: 0, y: 3)
+                .coffeeCard(cornerRadius: 20)
             }
         }
     }
@@ -535,9 +466,13 @@ struct SmartBaristaSheetView: View {
         NavigationStack {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 22) {
+                    Text("Tell us what sounds good and we'll pick an easy recipe to follow.")
+                        .font(.subheadline)
+                        .foregroundStyle(CoffeeTheme.textSecondary)
+
                     // Mood Selection
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("CURRENT MOOD")
+                        Text("HOW ARE YOU FEELING?")
                             .font(.footnote.weight(.bold))
                             .foregroundStyle(CoffeeTheme.textSecondary)
 
@@ -554,7 +489,7 @@ struct SmartBaristaSheetView: View {
 
                     // Flavor Profile
                     VStack(alignment: .leading, spacing: 10) {
-                        Text("FLAVOR PROFILE")
+                        Text("FLAVOR YOU LIKE")
                             .font(.footnote.weight(.bold))
                             .foregroundStyle(CoffeeTheme.textSecondary)
 
@@ -572,11 +507,11 @@ struct SmartBaristaSheetView: View {
                     // Strength Slider
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
-                            Text("EXTRACTION INTENSITY")
+                            Text("COFFEE STRENGTH")
                                 .font(.footnote.weight(.bold))
                                 .foregroundStyle(CoffeeTheme.textSecondary)
                             Spacer()
-                            Text(brewStrength < 0.34 ? "Delicate" : (brewStrength > 0.66 ? "Bold" : "Medium"))
+                            Text(brewStrength < 0.34 ? "Light" : (brewStrength > 0.66 ? "Strong" : "Medium"))
                                 .font(.caption.weight(.bold))
                                 .foregroundStyle(CoffeeTheme.accentPrimary)
                         }
@@ -589,11 +524,11 @@ struct SmartBaristaSheetView: View {
 
                     // Recommendation Card
                     VStack(alignment: .leading, spacing: 12) {
-                        HStack {
-                            Image(systemName: "wand.and.stars")
+                        HStack(spacing: 6) {
+                            Image(systemName: "cup.and.saucer.fill")
                                 .font(.caption.weight(.bold))
-                                .foregroundStyle(CoffeeTheme.accentWarmGold)
-                            Text("RECOMMENDED MATCH")
+                                .foregroundStyle(CoffeeTheme.accentPrimary)
+                            Text("SUGGESTED FOR YOU")
                                 .font(.system(size: 11, weight: .bold))
                                 .tracking(1)
                                 .foregroundStyle(CoffeeTheme.accentPrimary)
@@ -630,12 +565,12 @@ struct SmartBaristaSheetView: View {
                         .padding(.top, 4)
                     }
                     .padding(18)
-                    .coffeeCard(cornerRadius: 20)
+                    .glassCard(cornerRadius: 20)
                 }
                 .padding(20)
             }
             .background(CoffeeTheme.bgPrimary.ignoresSafeArea())
-            .navigationTitle("Barista Assistant")
+            .navigationTitle("Pick a Brew")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -683,7 +618,7 @@ private enum MoodOption: String, CaseIterable {
         case .focused: return "scope"
         case .energetic: return "bolt.fill"
         case .cozy: return "cup.and.saucer.fill"
-        case .creative: return "sparkles"
+        case .creative: return "paintbrush.fill"
         }
     }
 }

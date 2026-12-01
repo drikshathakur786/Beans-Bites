@@ -78,13 +78,8 @@ struct BrewScreenView: View {
                         // Filter Chips Bar
                         filterCapsulesBar
 
-                        // AI Recommendation Quick Bar
-                        if query.isEmpty {
-                            aiBaristaQuickBar
-                        }
-
-                        // Featured Food Pairing Card (when in pairings mode or general view)
-                        if let pairing = weeklyPairing, query.isEmpty, (selectedFilter == .pairings || selectedFilter == .all) {
+                        // Featured Food Pairing Card (only when viewing Pairings)
+                        if let pairing = weeklyPairing, query.isEmpty, selectedFilter == .pairings {
                             featuredPairingCard(pairing)
                         }
 
@@ -122,7 +117,7 @@ struct BrewScreenView: View {
                             .font(.system(size: 16, weight: .bold))
                             .foregroundStyle(CoffeeTheme.accentPrimary)
                     }
-                    .accessibilityLabel("Create custom ritual")
+                    .accessibilityLabel("Create custom recipe")
                 }
             }
             .sheet(isPresented: $showCreateRecipe) {
@@ -144,52 +139,6 @@ struct BrewScreenView: View {
                 BrewFlowView(ritual: ritual)
             }
         }
-    }
-
-    // MARK: - AI Barista Quick Bar
-    private var aiBaristaQuickBar: some View {
-        Button {
-            let generator = UIImpactFeedbackGenerator(style: .medium)
-            generator.impactOccurred()
-            showBaristaSheet = true
-        } label: {
-            HStack(spacing: 8) {
-                HStack(spacing: 4) {
-                    Image(systemName: "sparkles")
-                        .font(.system(size: 10, weight: .bold))
-                    Text("AI")
-                        .font(.system(size: 10, weight: .heavy))
-                }
-                .foregroundStyle(CoffeeTheme.accentWarmGold)
-                .padding(.horizontal, 7)
-                .padding(.vertical, 3.5)
-                .background(CoffeeTheme.accentWarmGold.opacity(0.14))
-                .clipShape(Capsule())
-
-                Text("Need an extraction tailored?")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(CoffeeTheme.textPrimary)
-
-                Spacer()
-
-                Text("Ask Barista")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(CoffeeTheme.accentPrimary)
-
-                Image(systemName: "chevron.right")
-                    .font(.caption2.weight(.bold))
-                    .foregroundStyle(CoffeeTheme.accentPrimary)
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 11)
-            .background(CoffeeTheme.card)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(CoffeeTheme.accentWarmGold.opacity(0.28), lineWidth: 0.9)
-            )
-        }
-        .buttonStyle(.bounce)
     }
 
     // MARK: - Filter Capsules Bar
@@ -244,7 +193,7 @@ struct BrewScreenView: View {
                 HStack(spacing: 5) {
                     Image(systemName: "fork.knife")
                         .font(.system(size: 10, weight: .bold))
-                    Text("TASTING HARMONY")
+                    Text("PAIRING PICK")
                         .font(.system(size: 10, weight: .bold))
                         .tracking(1)
                 }
@@ -331,13 +280,13 @@ struct BrewScreenView: View {
     private var recipesCatalogSection: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text(selectedFilter == .all ? "All Rituals" : selectedFilter.title)
+                Text(selectedFilter == .all ? "All Recipes" : selectedFilter.title)
                     .font(.title3.weight(.bold))
                     .foregroundStyle(CoffeeTheme.textPrimary)
 
                 Spacer()
 
-                Text("\(brewRituals.count) rituals")
+                Text("\(brewRituals.count) recipes")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(CoffeeTheme.textTertiary)
             }
@@ -382,54 +331,41 @@ struct BrewScreenView: View {
     // MARK: - Recipe Grid Card
     private func recipeGridCard(_ ritual: BrewRitual) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            // Recipe Image Thumbnail with Overlaid Method Icon & Favorite Button
+            // Recipe Image Thumbnail with Favorite Button
             ZStack(alignment: .topTrailing) {
                 if let uiImg = UIImage.recipeImage(named: ritual.imageName) {
                     Image(uiImage: uiImg)
                         .resizable()
                         .scaledToFill()
-                        .frame(height: 105)
+                        .frame(height: 112)
                         .frame(maxWidth: .infinity)
                         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 } else {
                     ZStack {
                         RoundedRectangle(cornerRadius: 14, style: .continuous)
                             .fill(CoffeeTheme.cardAlt)
-                            .frame(height: 105)
+                            .frame(height: 112)
                         Image(systemName: methodIcon(for: ritual.method))
                             .font(.system(size: 28))
                             .foregroundStyle(CoffeeTheme.accentPrimary.opacity(0.6))
                     }
                 }
 
-                HStack {
+                Button {
+                    let generator = UIImpactFeedbackGenerator(style: .light)
+                    generator.impactOccurred()
+                    store.toggleSave(ritualID: ritual.id)
+                } label: {
                     ZStack {
                         Circle()
-                            .fill(Color.black.opacity(0.45))
+                            .fill(Color.black.opacity(0.42))
                             .frame(width: 30, height: 30)
-                        Image(systemName: methodIcon(for: ritual.method))
-                            .font(.system(size: 13, weight: .bold))
-                            .foregroundStyle(CoffeeTheme.accentWarmGold)
+                        Image(systemName: ritual.isSaved ? "heart.fill" : "heart")
+                            .font(.system(size: 13))
+                            .foregroundStyle(ritual.isSaved ? Color.red : Color.white)
                     }
-
-                    Spacer()
-
-                    Button {
-                        let generator = UIImpactFeedbackGenerator(style: .light)
-                        generator.impactOccurred()
-                        store.toggleSave(ritualID: ritual.id)
-                    } label: {
-                        ZStack {
-                            Circle()
-                                .fill(Color.black.opacity(0.45))
-                                .frame(width: 30, height: 30)
-                            Image(systemName: ritual.isSaved ? "heart.fill" : "heart")
-                                .font(.system(size: 13))
-                                .foregroundStyle(ritual.isSaved ? Color.red : Color.white)
-                        }
-                    }
-                    .buttonStyle(PlainButtonStyle())
                 }
+                .buttonStyle(PlainButtonStyle())
                 .padding(8)
             }
 
@@ -440,47 +376,21 @@ struct BrewScreenView: View {
                 .lineLimit(2)
                 .frame(minHeight: 38, alignment: .topLeading)
 
-            // Origin & Roast Badge
-            HStack(spacing: 4) {
-                Text(ritual.bean.origin)
-                Text("•")
-                Text(ritual.roast.rawValue.capitalized)
-            }
-            .font(.caption2.weight(.medium))
-            .foregroundStyle(CoffeeTheme.textSecondary)
-            .lineLimit(1)
-
-            // Metrics Row
-            HStack(spacing: 6) {
-                HStack(spacing: 3) {
-                    Image(systemName: "timer")
-                    Text(TimeFormatting.mmss(from: ritual.metrics.targetTimeSeconds))
-                }
-                Text("•")
-                HStack(spacing: 3) {
-                    Image(systemName: "scalemass")
-                    Text("\(Int(ritual.metrics.doseGrams.rounded()))g")
-                }
-            }
-            .font(.system(size: 10, weight: .medium))
-            .foregroundStyle(CoffeeTheme.textTertiary)
-
-            // Ratio & Chevron
+            // Concise Method & Time Footer
             HStack {
-                Text(ritual.metrics.ratioText)
-                    .font(.caption2.weight(.bold))
-                    .foregroundStyle(CoffeeTheme.accentPrimary)
+                Text("\(ritual.method.rawValue.capitalized) · \(TimeFormatting.mmss(from: ritual.metrics.targetTimeSeconds))")
+                    .font(.caption2.weight(.medium))
+                    .foregroundStyle(CoffeeTheme.textSecondary)
+                    .lineLimit(1)
 
                 Spacer()
 
-                Image(systemName: "chevron.right.circle.fill")
-                    .font(.system(size: 16))
-                    .symbolRenderingMode(.hierarchical)
+                Text(ritual.metrics.ratioText)
+                    .font(.caption2.weight(.bold))
                     .foregroundStyle(CoffeeTheme.accentPrimary)
             }
-            .padding(.top, 2)
         }
-        .padding(14)
+        .padding(12)
         .background(CoffeeTheme.card)
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay(

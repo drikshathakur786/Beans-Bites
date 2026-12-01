@@ -28,11 +28,6 @@ struct BrewDetailView: View {
             ? UIColor(Color(hex: "231811"))
             : UIColor(Color(hex: "E9D8C8"))
     })
-    private let surfaceLevel2 = Color(uiColor: UIColor { trait in
-        trait.userInterfaceStyle == .dark
-            ? UIColor(Color(hex: "2A1D14"))
-            : UIColor(Color(hex: "E3CFBD"))
-    })
     private let surfaceLevel3 = Color(uiColor: UIColor { trait in
         trait.userInterfaceStyle == .dark
             ? UIColor(Color(hex: "1F1510"))
@@ -59,19 +54,19 @@ struct BrewDetailView: View {
         Group {
             if let ritual {
                 ScrollView(showsIndicators: false) {
-                    VStack(spacing: 16) {
+                    VStack(spacing: 18) {
                         topBar(ritual)
-                        heroSection(ritual)
-                        titleCard(ritual)
+                        heroBanner(ritual)
                         specsCard(ritual)
-                        ingredientsCard(ritual)
                         instructionsSection(ritual)
                         flavorPairingCard(ritual)
-                        startBrewSessionCard(ritual)
                     }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 10)
-                    .padding(.bottom, 26)
+                    .padding(.horizontal, 18)
+                    .padding(.top, 8)
+                    .padding(.bottom, 24)
+                }
+                .safeAreaInset(edge: .bottom) {
+                    startBrewStickyBar(ritual)
                 }
                 .sheet(isPresented: $showBrewFlow) {
                     BrewFlowView(ritual: ritual)
@@ -106,173 +101,139 @@ struct BrewDetailView: View {
         }
     }
 
-    private func heroSection(_ ritual: BrewRitual) -> some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 32, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [surfaceLevel3, surfaceLevel1],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-
-            HStack(spacing: 14) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Brew Recipe")
-                        .font(.caption.weight(.bold))
-                        .tracking(1)
-                        .foregroundStyle(CoffeeTheme.textSecondary)
-
-                    Text(methodLabel(ritual.method))
-                        .font(.system(size: 30, weight: .bold, design: .rounded))
-                        .foregroundStyle(CoffeeTheme.textPrimary)
-                        .lineLimit(2)
-                }
-
-                Spacer()
-
-                if let uiImg = UIImage.recipeImage(named: ritual.imageName) {
-                    Image(uiImage: uiImg)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: 104, height: 104)
-                        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                                .stroke(Color.white.opacity(0.6), lineWidth: 1.5)
+    private func heroBanner(_ ritual: BrewRitual) -> some View {
+        ZStack(alignment: .bottomLeading) {
+            if let uiImg = UIImage.recipeImage(named: ritual.imageName) {
+                Image(uiImage: uiImg)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(height: 220)
+                    .frame(maxWidth: .infinity)
+                    .overlay(
+                        LinearGradient(
+                            colors: [Color.black.opacity(0.1), Color.black.opacity(0.78)],
+                            startPoint: .top,
+                            endPoint: .bottom
                         )
-                        .shadow(color: Color.black.opacity(0.15), radius: 8, x: 0, y: 4)
-                } else {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 24, style: .continuous)
-                            .fill(CoffeeTheme.cardAlt)
-                            .frame(width: 104, height: 104)
-                        Image(systemName: "cup.and.saucer.fill")
-                            .font(.system(size: 36))
-                            .foregroundStyle(CoffeeTheme.accentPrimary)
-                    }
-                }
+                    )
+            } else {
+                LinearGradient(
+                    colors: [Color(hex: "3D2314"), Color(hex: "1E110A")],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                .frame(height: 200)
             }
-            .padding(20)
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text(methodLabel(ritual.method).uppercased())
+                    .font(.system(size: 10, weight: .bold))
+                    .tracking(1.1)
+                    .foregroundStyle(CoffeeTheme.accentWarmGold)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(Color.black.opacity(0.45))
+                    .clipShape(Capsule())
+
+                Text(ritual.title)
+                    .font(.system(size: 26, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+                    .lineLimit(2)
+
+                Text(description(for: ritual))
+                    .font(.caption)
+                    .foregroundStyle(Color.white.opacity(0.85))
+                    .lineLimit(2)
+            }
+            .padding(18)
         }
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 32, style: .continuous)
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
                 .stroke(warmBorder, lineWidth: 1)
         )
         .shadow(color: CoffeeTheme.shadow.opacity(0.2), radius: 12, x: 0, y: 6)
     }
 
-    private func titleCard(_ ritual: BrewRitual) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(ritual.title)
-                .font(.system(size: 38, weight: .bold, design: .rounded))
-                .foregroundStyle(CoffeeTheme.textPrimary)
-                .lineLimit(2)
-
-            Text(description(for: ritual))
-                .font(.subheadline)
-                .foregroundStyle(CoffeeTheme.textSecondary)
-                .lineSpacing(1.2)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(18)
-        .brewCard(cornerRadius: 30, fill: surfaceLevel3, border: warmBorder)
-    }
-
     private func specsCard(_ ritual: BrewRitual) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Brew Specs")
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(CoffeeTheme.textPrimary)
-
-            HStack(spacing: 10) {
-                metricPill("Grind", grindTitle(for: ritual))
-                metricPill("Time", TimeFormatting.mmss(from: ritual.metrics.targetTimeSeconds))
-            }
-
             HStack {
-                Text("Ratio")
-                    .font(.headline.weight(.semibold))
-                    .foregroundStyle(CoffeeTheme.textSecondary)
+                Text("Brew Specs")
+                    .font(.headline.weight(.bold))
+                    .foregroundStyle(CoffeeTheme.textPrimary)
+
                 Spacer()
-                Text(ritual.metrics.ratioText)
-                    .font(.system(size: 44, weight: .bold, design: .rounded))
+
+                Text("\(ritual.metrics.ratioText) · \(grindTitle(for: ritual))")
+                    .font(.caption.weight(.bold))
                     .foregroundStyle(deepMocha)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(surfaceLevel3)
+                    .clipShape(Capsule())
             }
 
-            HStack(spacing: 10) {
-                metricPill("Coffee", "\(Int(ritual.metrics.doseGrams))g")
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                metricPill("Coffee Dose", "\(Int(ritual.metrics.doseGrams))g")
                 metricPill("Water", "\(ritual.metrics.waterMilliliters)ml")
-                metricPill("Heat", "\(ritual.metrics.temperatureCelsius)°C")
+                metricPill("Target Time", TimeFormatting.mmss(from: ritual.metrics.targetTimeSeconds))
+                metricPill("Water Temp", "\(ritual.metrics.temperatureCelsius)°C")
             }
         }
         .padding(16)
-        .brewCard(cornerRadius: 30, fill: surfaceLevel1, border: warmBorder)
-    }
-
-    private func ingredientsCard(_ ritual: BrewRitual) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Ingredients")
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(CoffeeTheme.textPrimary)
-
-            ingredientRow("Coffee", "\(Int(ritual.metrics.doseGrams))g")
-            ingredientRow("Water", "\(ritual.metrics.waterMilliliters)ml")
-            ingredientRow("Filter", "1")
-        }
-        .padding(16)
-        .brewCard(cornerRadius: 30, fill: surfaceLevel3, border: warmBorder)
+        .brewCard(cornerRadius: 22, fill: surfaceLevel1, border: warmBorder)
     }
 
     private func instructionsSection(_ ritual: BrewRitual) -> some View {
         let steps = displaySteps(for: ritual)
 
-        return VStack(alignment: .leading, spacing: 10) {
-            Text("Brewing Instructions")
-                .font(.title3.weight(.semibold))
+        return VStack(alignment: .leading, spacing: 12) {
+            Text("Steps")
+                .font(.headline.weight(.bold))
                 .foregroundStyle(CoffeeTheme.textPrimary)
 
-            ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
-                stepCard(
-                    step: step,
-                    number: index + 1,
-                    waterPerStep: max(10, ritual.metrics.waterMilliliters / max(1, steps.count)),
-                    temperature: ritual.metrics.temperatureCelsius
-                )
+            VStack(spacing: 0) {
+                ForEach(Array(steps.enumerated()), id: \.element.id) { index, step in
+                    let duration = max(1, step.endSecond - step.startSecond)
+                    HStack(alignment: .top, spacing: 12) {
+                        Text("\(index + 1)")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(.white)
+                            .frame(width: 24, height: 24)
+                            .background(Circle().fill(CoffeeTheme.accentPrimary))
+
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack {
+                                Text(step.title)
+                                    .font(.subheadline.weight(.bold))
+                                    .foregroundStyle(CoffeeTheme.textPrimary)
+                                Spacer()
+                                Text("\(duration)s")
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(CoffeeTheme.accentPrimary)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 3)
+                                    .background(surfaceLevel1)
+                                    .clipShape(Capsule())
+                            }
+
+                            Text(step.details)
+                                .font(.caption)
+                                .foregroundStyle(CoffeeTheme.textSecondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .padding(.vertical, 12)
+
+                    if index < steps.count - 1 {
+                        Divider().padding(.leading, 36)
+                    }
+                }
             }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 4)
+            .brewCard(cornerRadius: 22, fill: surfaceLevel3, border: warmBorder)
         }
-    }
-
-    private func stepCard(step: BrewStep, number: Int, waterPerStep: Int, temperature: Int) -> some View {
-        let duration = max(1, step.endSecond - step.startSecond)
-
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 10) {
-                Text("\(number)")
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 30, height: 30)
-                    .background(Circle().fill(CoffeeTheme.accentPrimary))
-
-                Text(step.title)
-                    .font(.headline.weight(.semibold))
-                    .foregroundStyle(CoffeeTheme.textPrimary)
-                Spacer()
-            }
-
-            Text(step.details)
-                .font(.subheadline)
-                .foregroundStyle(CoffeeTheme.textSecondary)
-
-            HStack(spacing: 8) {
-                miniMetric("Timer", "\(duration)s")
-                miniMetric("Water", "\(waterPerStep)ml")
-                miniMetric("Heat", "\(temperature)°C")
-            }
-        }
-        .padding(14)
-        .brewCard(cornerRadius: 24, fill: surfaceLevel2, border: warmBorder)
     }
 
     private func flavorPairingCard(_ ritual: BrewRitual) -> some View {
@@ -316,11 +277,9 @@ struct BrewDetailView: View {
                 .font(.headline.weight(.semibold))
                 .foregroundStyle(CoffeeTheme.textPrimary)
                 .frame(width: 42, height: 42)
-                .background(CoffeeTheme.card)
-                .clipShape(Circle())
-                .overlay(Circle().stroke(CoffeeTheme.border, lineWidth: 1))
+                .interactiveGlassCircle()
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.bounce)
     }
 
     private func metricPill(_ label: String, _ value: String) -> some View {
@@ -341,39 +300,6 @@ struct BrewDetailView: View {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .stroke(warmBorder.opacity(0.7), lineWidth: 1)
         )
-    }
-
-    private func ingredientRow(_ name: String, _ value: String) -> some View {
-        HStack {
-            Text(name)
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(CoffeeTheme.textPrimary)
-            Spacer()
-            Text(value)
-                .font(.headline.weight(.bold))
-                .foregroundStyle(deepMocha)
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .background(surfaceLevel2)
-        .clipShape(Capsule())
-        .overlay(Capsule().stroke(warmBorder.opacity(0.65), lineWidth: 1))
-    }
-
-    private func miniMetric(_ label: String, _ value: String) -> some View {
-        HStack(spacing: 5) {
-            Text(label)
-                .font(.caption2.weight(.bold))
-                .foregroundStyle(CoffeeTheme.textSecondary)
-            Text(value)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(CoffeeTheme.textPrimary)
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(surfaceLevel3)
-        .clipShape(Capsule())
-        .overlay(Capsule().stroke(warmBorder.opacity(0.65), lineWidth: 1))
     }
 
     private func methodLabel(_ method: BrewMethod) -> String {
@@ -454,52 +380,43 @@ struct BrewDetailView: View {
         return "Pairs beautifully with pastries or mild desserts."
     }
 
-    private func startBrewSessionCard(_ ritual: BrewRitual) -> some View {
-        Button {
-            let generator = UIImpactFeedbackGenerator(style: .medium)
-            generator.prepare()
-            generator.impactOccurred()
-            showBrewFlow = true
-        } label: {
-            HStack(spacing: 14) {
-                ZStack {
-                    Circle()
-                        .fill(Color.white.opacity(0.22))
-                        .frame(width: 44, height: 44)
-                    Image(systemName: "timer")
-                        .font(.system(size: 20, weight: .bold))
-                        .foregroundStyle(.white)
-                }
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Start Brewing Ritual")
+    private func startBrewStickyBar(_ ritual: BrewRitual) -> some View {
+        VStack(spacing: 0) {
+            Divider().opacity(0.4)
+            Button {
+                let generator = UIImpactFeedbackGenerator(style: .medium)
+                generator.prepare()
+                generator.impactOccurred()
+                showBrewFlow = true
+            } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "play.fill")
+                        .font(.subheadline.weight(.bold))
+                    Text("Start Guided Brew")
                         .font(.headline.weight(.bold))
-                    Text("Interactive timer • \(TimeFormatting.mmss(from: ritual.metrics.targetTimeSeconds))")
-                        .font(.caption)
-                        .foregroundStyle(.white.opacity(0.85))
+                    Spacer()
+                    Text(TimeFormatting.mmss(from: ritual.metrics.targetTimeSeconds))
+                        .font(.subheadline.weight(.semibold))
+                        .opacity(0.9)
                 }
-
-                Spacer()
-
-                Image(systemName: "arrow.right.circle.fill")
-                    .font(.title2)
-                    .foregroundStyle(.white)
-            }
-            .foregroundStyle(.white)
-            .padding(.horizontal, 18)
-            .padding(.vertical, 14)
-            .background(
-                LinearGradient(
-                    colors: [Color(hex: "D19046"), Color(hex: "A35E24")],
-                    startPoint: .leading,
-                    endPoint: .trailing
+                .foregroundStyle(.white)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 15)
+                .background(
+                    LinearGradient(
+                        colors: [Color(hex: "D19046"), Color(hex: "A35E24")],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
                 )
-            )
-            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .shadow(color: CoffeeTheme.accentPrimary.opacity(0.35), radius: 10, x: 0, y: 5)
+                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .shadow(color: CoffeeTheme.accentPrimary.opacity(0.32), radius: 8, x: 0, y: 4)
+            }
+            .buttonStyle(.bounce)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 12)
         }
-        .buttonStyle(PlainButtonStyle())
-        .padding(.top, 4)
+        .background(.ultraThinMaterial)
     }
 
 }

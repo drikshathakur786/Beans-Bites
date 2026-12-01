@@ -47,6 +47,20 @@ struct CoffeeBagScannerView: View {
                         .padding(.vertical, 8)
 
                     // Results or Action Controls
+                    if let errorMessage {
+                        HStack(spacing: 8) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundStyle(CoffeeTheme.accentWarmGold)
+                            Text(errorMessage)
+                                .font(.caption)
+                                .foregroundStyle(.white)
+                            Spacer()
+                        }
+                        .padding(12)
+                        .background(Color.white.opacity(0.12))
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    }
+
                     if let result = scannedData {
                         scannedResultCard(result)
                             .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -67,7 +81,6 @@ struct CoffeeBagScannerView: View {
                     .foregroundStyle(.white)
                 }
             }
-            .photosPicker(isPresented: .constant(false), selection: $selectedItem, matching: .images)
             .onChange(of: selectedItem) { _, newItem in
                 Task {
                     if let data = try? await newItem?.loadTransferable(type: Data.self),

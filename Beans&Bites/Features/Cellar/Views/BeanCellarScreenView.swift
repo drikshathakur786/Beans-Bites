@@ -53,6 +53,14 @@ struct BeanCellarScreenView: View {
             .navigationTitle("Bean Cellar")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Done") {
+                        dismiss()
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(CoffeeTheme.accentPrimary)
+                }
+
                 ToolbarItem(placement: .topBarTrailing) {
                     HStack(spacing: 12) {
                         Button {

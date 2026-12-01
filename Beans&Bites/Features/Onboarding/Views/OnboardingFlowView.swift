@@ -14,14 +14,14 @@ struct OnboardingFlowView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             ProgressView(value: vm.progress)
-                .tint(.orange)
+                .tint(CoffeeTheme.accentPrimary)
 
             switch vm.step {
             case .welcome:
-                page(title: "Welcome to dBeans&Bites", subtitle: "Build your daily ritual, one intentional brew at a time.") {
+                page(title: "Welcome to Beans & Bites", subtitle: "Build your daily ritual, one intentional brew at a time.") {
                     Button("Start Your Ritual") { vm.next() }
                         .buttonStyle(.borderedProminent)
-                        .tint(.orange)
+                        .tint(CoffeeTheme.accentPrimary)
                 }
             case .taste:
                 page(title: "Your Taste", subtitle: "Pick flavor directions you enjoy.") {
@@ -47,10 +47,10 @@ struct OnboardingFlowView: View {
                     )
                 }
             case .account:
-                page(title: "Create Account", subtitle: "Continue with Apple or email sign in.") {
+                page(title: "Create Account", subtitle: "Continue with email sign in.") {
                     Button("Continue") { onFinish() }
                         .buttonStyle(.borderedProminent)
-                        .tint(.orange)
+                        .tint(CoffeeTheme.accentPrimary)
                 }
             }
 
@@ -63,7 +63,7 @@ struct OnboardingFlowView: View {
 
                 if vm.step != .account {
                     Button("Next") { vm.next() }
-                        .foregroundColor(.orange)
+                        .foregroundStyle(CoffeeTheme.accentPrimary)
                 }
             }
             .font(.subheadline.weight(.semibold))
@@ -72,7 +72,7 @@ struct OnboardingFlowView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(
             LinearGradient(
-                colors: [Color(red: 0.97, green: 0.94, blue: 0.89), Color(red: 0.95, green: 0.91, blue: 0.85)],
+                colors: [CoffeeTheme.bgPrimary, CoffeeTheme.bgSecondary],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
