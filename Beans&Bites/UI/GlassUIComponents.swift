@@ -9,7 +9,7 @@ import UIKit
 struct LiquidGlassSearchBar: View {
     @Binding var text: String
     let placeholder: String
-    var showMic: Bool = true
+    var showMic: Bool = false
 
     var body: some View {
         HStack(spacing: 10) {

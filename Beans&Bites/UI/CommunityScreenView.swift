@@ -127,10 +127,7 @@ struct CommunityScreenView: View {
 
     // MARK: - Community Feed Section
     private var communityFeedSection: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            // Share Callout Banner
-            shareBannerCard
-
+        VStack(alignment: .leading, spacing: 16) {
             // Feed Posts
             if store.communityPosts.isEmpty {
                 emptyFeedState
@@ -142,51 +139,6 @@ struct CommunityScreenView: View {
                 }
             }
         }
-    }
-
-    private var shareBannerCard: some View {
-        HStack(spacing: 14) {
-            ZStack {
-                Circle()
-                    .fill(CoffeeTheme.accentPrimary.opacity(0.14))
-                    .frame(width: 44, height: 44)
-                Image(systemName: "cup.and.saucer.fill")
-                    .font(.system(size: 18, weight: .bold))
-                    .foregroundStyle(CoffeeTheme.accentPrimary)
-            }
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text("Share Your Extraction")
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(CoffeeTheme.textPrimary)
-                Text("Publish recipes & food pairings from @\(cleanUsername(store.profile.user.username))")
-                    .font(.caption)
-                    .foregroundStyle(CoffeeTheme.textSecondary)
-                    .lineLimit(1)
-            }
-
-            Spacer()
-
-            Button {
-                showShareRecipe = true
-            } label: {
-                Text("Post")
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
-                    .background(CoffeeTheme.accentPrimary)
-                    .clipShape(Capsule())
-            }
-            .buttonStyle(PressableBounceButtonStyle())
-        }
-        .padding(14)
-        .background(CoffeeTheme.card)
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .stroke(CoffeeTheme.accentPrimary.opacity(0.25), lineWidth: 1)
-        )
     }
 
     private func communityPostCard(_ post: CommunityPost) -> some View {
@@ -270,50 +222,24 @@ struct CommunityScreenView: View {
                     .padding(12)
                 }
 
-                // Food Pairing Pill if present
+                // Food Pairing Note (concise)
                 if let pairing = post.ritual.pairing {
-                    HStack(spacing: 6) {
+                    HStack(spacing: 5) {
                         Image(systemName: "fork.knife")
-                            .font(.system(size: 11, weight: .bold))
+                            .font(.system(size: 10, weight: .bold))
                             .foregroundStyle(CoffeeTheme.accentWarmGold)
-
-                        Text("Paired with:")
-                            .font(.caption2.weight(.medium))
+                        Text("Pairs with \(pairing.name)")
+                            .font(.caption.weight(.medium))
                             .foregroundStyle(CoffeeTheme.textSecondary)
-
-                        Text(pairing.name)
-                            .font(.caption2.weight(.bold))
-                            .foregroundStyle(CoffeeTheme.textPrimary)
                     }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(CoffeeTheme.cardAlt)
-                    .clipShape(Capsule())
                 }
-
-                // Metrics Strip
-                HStack(spacing: 12) {
-                    metricItem(icon: "scalemass.fill", text: "\(Int(post.ritual.metrics.doseGrams))g")
-                    metricItem(icon: "drop.fill", text: "\(post.ritual.metrics.waterMilliliters)ml")
-                    metricItem(icon: "thermometer.medium", text: "\(post.ritual.metrics.temperatureCelsius)°C")
-                    metricItem(icon: "timer", text: post.ritual.totalBrewTimeText)
-                    Spacer()
-                }
-                .padding(.top, 2)
 
                 // Caption Story
                 if !post.caption.isEmpty {
                     Text(post.caption)
                         .font(.subheadline)
                         .foregroundStyle(CoffeeTheme.textPrimary)
-                        .padding(.top, 2)
-                }
-
-                // Hashtags
-                if !post.hashtags.isEmpty {
-                    Text(post.hashtags.joined(separator: " "))
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(CoffeeTheme.accentPrimary)
+                        .lineLimit(3)
                 }
             }
 
@@ -338,16 +264,6 @@ struct CommunityScreenView: View {
                     }
                 }
                 .buttonStyle(PlainButtonStyle())
-
-                // Comments Counter
-                HStack(spacing: 6) {
-                    Image(systemName: "bubble.left")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(CoffeeTheme.textSecondary)
-                    Text("\(post.commentsCount)")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(CoffeeTheme.textSecondary)
-                }
 
                 Spacer()
 
@@ -376,17 +292,6 @@ struct CommunityScreenView: View {
                 .stroke(isMyPost ? CoffeeTheme.accentPrimary.opacity(0.35) : CoffeeTheme.border, lineWidth: 1)
         )
         .shadow(color: CoffeeTheme.shadow.opacity(0.15), radius: 6, x: 0, y: 3)
-    }
-
-    private func metricItem(icon: String, text: String) -> some View {
-        HStack(spacing: 4) {
-            Image(systemName: icon)
-                .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(CoffeeTheme.accentPrimary)
-            Text(text)
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(CoffeeTheme.textSecondary)
-        }
     }
 
     @ViewBuilder
