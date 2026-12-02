@@ -42,7 +42,7 @@ struct AppRootView: View {
         case "fig5_3":
             HomeScreenView()
         case "fig5_4":
-            SmartBaristaSheetView(onSelectRitual: { _ in })
+            BaristaChatSheetView(onSelectRitual: { _ in })
         case "fig5_5":
             BrewScreenView()
         case "fig5_6":
