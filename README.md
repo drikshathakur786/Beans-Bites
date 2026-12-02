@@ -1,127 +1,60 @@
 <div align="center">
 
-<br/>
+<img src="assets/beans-bites-brew.gif" alt="Beans & Bites cozy pour-over animation" width="760" style="border-radius: 16px;" />
+
+<br/><br/>
 
 # ☕ Beans & Bites
 
-**Your personal coffee ritual, perfected.**
+**Your daily coffee ritual — simple, guided, and on-device.**
 
-*A premium iOS app for specialty coffee lovers — guided brews, taste tracking, food pairings, and a community built around the craft.*
-
-`Swift 5` &nbsp;·&nbsp; `SwiftUI` &nbsp;·&nbsp; `SwiftData` &nbsp;·&nbsp; `MVVM` &nbsp;·&nbsp; `iOS 17+` &nbsp;·&nbsp; `Fully Offline`
-
-<br/>
+`Swift 5` &nbsp;·&nbsp; `SwiftUI` &nbsp;·&nbsp; `SwiftData` &nbsp;·&nbsp; `Apple Vision` &nbsp;·&nbsp; `UserNotifications` &nbsp;·&nbsp; `iOS 17+ / iOS 26 Liquid Glass`
 
 </div>
 
 ---
 
-## The Problem
+## Why Beans & Bites
 
-You buy specialty coffee. It costs ₹800 a bag. The label says *"blueberry notes, jasmine finish."*
-
-You brew it. It tastes like regret.
-
-Ratio — wrong. Grind — wrong. Water temperature — guessing. Bloom time — what's that?
-
-That information exists. It's scattered across YouTube, Reddit threads, and barista training manuals that no one reads. **Beans & Bites puts it all in your pocket.**
+Great specialty coffee shouldn't feel intimidating. **Beans & Bites** guides first-time brewers and coffee lovers step by step — from scanning a coffee bag and picking a cup to live pour timers, taste logging, and local reminders — all wrapped in a calm, native iOS interface.
 
 ---
 
-## What It Does
+## Key Features
 
-| Feature | Description |
+| Feature | What It Does |
 |---|---|
-| **Guided Brew Sessions** | Step-by-step timers for 8 methods — Pour Over, Espresso, French Press, V60, AeroPress, Cold Brew, Latte, Flat White |
-| **Recipe Creation** | Build and save fully custom recipes with photos, tasting notes, and brew parameters |
-| **Smart Food Pairing** | Curated pairings matched to bean origin and roast level — know what snack goes with your kaapi |
-| **SCA Flavor Wheel** | Log tasting notes after every session using the Specialty Coffee Association standard wheel |
-| **Taste Profile** | A radar chart that grows from your brew history — see your palate evolve over time |
-| **Community** | Official and user-created channels — Daily Chat, Origin & Terroir, Monthly Contests, Pairings |
-| **Fully Offline** | No account required. No server calls. Everything runs and persists on-device |
-
----
-
-## Screens
-
-<div align="center">
-
-| Home | Brew | Timer | Community |
-|:---:|:---:|:---:|:---:|
-| Today's ritual, methods, barista assistant | Filter and search the recipe catalog | Live phase timer with step instructions | Channels and ritual feed |
-
-</div>
-
----
-
-## Tech Stack
-
-```
-┌─────────────────────────────────────────────────┐
-│               SwiftUI Views                     │
-│   Home · Brew · Community · Profile · History   │
-├─────────────────────────────────────────────────┤
-│        ViewModels  (Combine + MVVM)             │
-│      AppDataStore — single source of truth      │
-├─────────────────────────────────────────────────┤
-│            Data Model Managers                  │
-│   Coffee · Brew · Community · Profile · Auth    │
-├─────────────────────────────────────────────────┤
-│              Persistence Layer                  │
-│         SwiftData (SQLite)  +  JSON             │
-├─────────────────────────────────────────────────┤
-│           Supporting Services                   │
-│  Swift Charts · Canvas/Path · UIKit Haptics     │
-│         CoffeeTheme Design System               │
-└─────────────────────────────────────────────────┘
-```
-
-| Layer | Technology |
-|---|---|
-| UI | Swift 5 + SwiftUI |
-| State | Combine, MVVM, AppDataStore |
-| Persistence | SwiftData (SQLite on-device) |
-| Charts | Swift Charts + custom Canvas/Path |
-| Flavor Wheel | SCA-standard, built with Canvas + Path |
-| Haptics | UIKit Haptics API |
-| Data | Codable + JSON (offline catalog) |
-| Version Control | Git |
+| **Guided Brew Timer** | Step-by-step phase timers with haptics for Pour Over, V60, Espresso, AeroPress, French Press, Cold Brew, Latte, and Flat White |
+| **Pick a Brew** | Quick mood, flavor, and strength matcher that recommends an easy recipe to brew right away |
+| **Bean Cellar & Bag Scanner** | On-device Apple Vision OCR scans coffee bag labels (origin, roast, notes) straight into your SwiftData cellar |
+| **Taste Radar & SCA Log** | Log sensory ratings and SCA flavor notes after brewing to see your palate evolve on a live radar chart |
+| **Native Brew Notifications** | Local timer-complete alerts when a brew finishes plus customizable daily coffee reminders |
+| **Custom Recipes & Community** | Build recipes with your own dose, ratio, and steps, save favorites, and share with the community |
 
 ---
 
 ## Project Structure
 
-```
+```text
 Beans&Bites/
 ├── Features/
-│   ├── Brew/          # Brew flow, timer, SCA wheel, recipe creation
-│   ├── History/       # Past sessions and detail views
-│   ├── Home/          # Today screen, featured ritual, barista assistant
-│   ├── Insights/      # Taste radar and brew analytics
-│   ├── Onboarding/    # First-run experience
-│   └── Profile/       # User profile, achievements, settings
+│   ├── Brew/           # Guided brew timer, setup & SCA flavor wheel
+│   ├── Cellar/         # SwiftData coffee bag inventory
+│   ├── Scanner/        # Apple Vision on-device coffee bag OCR
+│   ├── Insights/       # Live SwiftData sensory radar analytics
+│   ├── History/        # Past brew logs & session details
+│   └── Onboarding/     # First-run welcome flow
 ├── Core/
-│   └── Storage/       # SwiftData entities and persistence managers
-├── Data Models/       # Swift structs for all domain types
-├── UI/                # Shared screens — BrewDetail, Community, CreateRecipe
-├── Sample Data/       # JSON fixtures for coffee, brews, pairings, discover
-└── Assets.xcassets/   # App icons, ritual images, design assets
+│   ├── Notifications/  # UNUserNotificationCenter reminders & timer alerts
+│   └── Storage/        # SwiftData models & container
+├── Data Models/        # AppDataStore & domain models
+└── UI/                 # Home, Brew, Community, Profile, Liquid Glass theme
 ```
 
 ---
 
 ## Getting Started
 
-1. **Clone** the repo and open `Beans-Bites.xcodeproj` in Xcode 15+
-2. Select the **iPhone 17 Pro** simulator (or any iOS 17+ device)
-3. **Build and run** — no API keys, no backend setup, no configuration needed
-
-> The app loads with a full set of sample rituals, pairings, and community channels out of the box.
-
----
-
-<div align="center">
-
-*Built with caffeine, patience, and an unreasonable love for specialty coffee.*
-
-</div>
+1. Clone the repository and open `Beans&Bites.xcodeproj` in Xcode.
+2. Select an iOS Simulator or iPhone running **iOS 17+** (supports **iOS 26 Liquid Glass** natively).
+3. Run the app — everything works offline out of the box, and you can tap **Explore as Demo Barista** on the sign-in screen for instant access.
