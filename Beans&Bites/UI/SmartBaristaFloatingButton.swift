@@ -6,7 +6,7 @@
 import SwiftUI
 import UIKit
 
-/// Native Liquid Glass floating helper pill for finding a beginner-friendly brew match.
+/// Native Liquid Glass circular floating chatbot button featuring the Barista Bot mascot.
 struct SmartBaristaFloatingButton: View {
     let action: () -> Void
 
@@ -16,21 +16,17 @@ struct SmartBaristaFloatingButton: View {
             generator.impactOccurred()
             action()
         } label: {
-            HStack(spacing: 7) {
-                Image(systemName: "cup.and.saucer.fill")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(CoffeeTheme.accentPrimary)
-
-                Text("Pick a Brew")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(CoffeeTheme.textPrimary)
-            }
-            .padding(.horizontal, 15)
-            .padding(.vertical, 11)
-            .interactiveGlassCapsule()
+            Image("BaristaBotIcon")
+                .resizable()
+                .scaledToFill()
+                .frame(width: 48, height: 48)
+                .clipShape(Circle())
+                .padding(5)
+                .interactiveGlassCircle()
+                .shadow(color: CoffeeTheme.shadowElevated, radius: 10, x: 0, y: 4)
         }
         .buttonStyle(.bounce)
-        .accessibilityLabel("Pick a Brew")
-        .accessibilityHint("Double tap to get a simple coffee recipe suggestion")
+        .accessibilityLabel("Barista Chat")
+        .accessibilityHint("Double tap to chat with the coffee assistant")
     }
 }

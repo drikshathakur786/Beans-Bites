@@ -12,6 +12,7 @@ struct BrewScreenView: View {
     @State private var query: String = ""
     @State private var selectedFilter: BrewFilter = .all
     @State private var selectedRitualForBrew: BrewRitual?
+    @State private var selectedDetailRitual: BrewRitual?
     @State private var showCreateRecipe = false
     @State private var showBaristaSheet = false
 
@@ -125,14 +126,25 @@ struct BrewScreenView: View {
                     .presentationDetents([.large])
                     .presentationCornerRadius(32)
             }
+            .navigationDestination(item: $selectedDetailRitual) { ritual in
+                BrewDetailView(ritualID: ritual.id)
+            }
             .sheet(isPresented: $showBaristaSheet) {
-                SmartBaristaSheetView { ritual in
-                    showBaristaSheet = false
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                        selectedRitualForBrew = ritual
+                BaristaChatSheetView(
+                    onSelectRitual: { ritual in
+                        showBaristaSheet = false
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                            selectedRitualForBrew = ritual
+                        }
+                    },
+                    onViewRitual: { ritual in
+                        showBaristaSheet = false
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                            selectedDetailRitual = ritual
+                        }
                     }
-                }
-                .presentationDetents([.medium, .large])
+                )
+                .presentationDetents([.large])
                 .presentationCornerRadius(32)
             }
             .sheet(item: $selectedRitualForBrew) { ritual in

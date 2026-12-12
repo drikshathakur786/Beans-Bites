@@ -90,13 +90,21 @@ struct HomeScreenView: View {
                 InsightsScreenView()
             }
             .sheet(isPresented: $showBaristaSheet) {
-                SmartBaristaSheetView { ritual in
-                    showBaristaSheet = false
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                        selectedRitualForBrew = ritual
+                BaristaChatSheetView(
+                    onSelectRitual: { ritual in
+                        showBaristaSheet = false
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                            selectedRitualForBrew = ritual
+                        }
+                    },
+                    onViewRitual: { ritual in
+                        showBaristaSheet = false
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                            selectedMethodRitual = ritual
+                        }
                     }
-                }
-                .presentationDetents([.medium, .large])
+                )
+                .presentationDetents([.large])
                 .presentationCornerRadius(32)
             }
         }
@@ -431,212 +439,6 @@ struct HomeScreenView: View {
             return "snowflake"
         case .latte, .flatWhite:
             return "cup.and.saucer.fill"
-        }
-    }
-}
-
-// MARK: - Smart Barista Sheet
-struct SmartBaristaSheetView: View {
-    @Environment(\.dismiss) private var dismiss
-    @ObservedObject private var store = AppDataStore.shared
-
-    @State private var selectedMood: MoodOption = .calm
-    @State private var selectedPreference: PreferenceOption = .sweetBalanced
-    @State private var brewStrength: Double = 0.5
-
-    let onSelectRitual: (BrewRitual) -> Void
-
-    private var recommendation: (ritual: BrewRitual, reasoning: String) {
-        let allRituals = store.curatedRituals + store.trendingRituals + [store.featuredRitual]
-        let match = allRituals.first { ritual in
-            switch selectedPreference {
-            case .brightCitrus: return ritual.bean.notes.contains(.citrus) || ritual.bean.notes.contains(.stoneFruit)
-            case .chocolateBold: return ritual.bean.notes.contains(.chocolate) || ritual.roast == .dark || ritual.roast == .mediumDark
-            case .floralLight: return ritual.bean.notes.contains(.floral) || ritual.roast == .light
-            case .nuttySmooth: return ritual.bean.notes.contains(.nutty) || ritual.bean.notes.contains(.caramel)
-            case .sweetBalanced: return ritual.bean.notes.contains(.caramel) || ritual.bean.notes.contains(.berry)
-            }
-        } ?? store.featuredRitual
-
-        let reason = "Selected for a \(selectedMood.rawValue.lowercased()) morning with \(selectedPreference.rawValue.lowercased()) notes."
-        return (match, reason)
-    }
-
-    var body: some View {
-        NavigationStack {
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 22) {
-                    Text("Tell us what sounds good and we'll pick an easy recipe to follow.")
-                        .font(.subheadline)
-                        .foregroundStyle(CoffeeTheme.textSecondary)
-
-                    // Mood Selection
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("HOW ARE YOU FEELING?")
-                            .font(.footnote.weight(.bold))
-                            .foregroundStyle(CoffeeTheme.textSecondary)
-
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 8) {
-                                ForEach(MoodOption.allCases, id: \.self) { mood in
-                                    sheetChip(title: mood.rawValue, icon: mood.icon, isSelected: selectedMood == mood) {
-                                        selectedMood = mood
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // Flavor Profile
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("FLAVOR YOU LIKE")
-                            .font(.footnote.weight(.bold))
-                            .foregroundStyle(CoffeeTheme.textSecondary)
-
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 8) {
-                                ForEach(PreferenceOption.allCases, id: \.self) { pref in
-                                    sheetChip(title: pref.rawValue, icon: pref.icon, isSelected: selectedPreference == pref) {
-                                        selectedPreference = pref
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // Strength Slider
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack {
-                            Text("COFFEE STRENGTH")
-                                .font(.footnote.weight(.bold))
-                                .foregroundStyle(CoffeeTheme.textSecondary)
-                            Spacer()
-                            Text(brewStrength < 0.34 ? "Light" : (brewStrength > 0.66 ? "Strong" : "Medium"))
-                                .font(.caption.weight(.bold))
-                                .foregroundStyle(CoffeeTheme.accentPrimary)
-                        }
-
-                        Slider(value: $brewStrength, in: 0...1, step: 0.1)
-                            .tint(CoffeeTheme.accentPrimary)
-                    }
-                    .padding(14)
-                    .coffeeCard(cornerRadius: 16)
-
-                    // Recommendation Card
-                    VStack(alignment: .leading, spacing: 12) {
-                        HStack(spacing: 6) {
-                            Image(systemName: "cup.and.saucer.fill")
-                                .font(.caption.weight(.bold))
-                                .foregroundStyle(CoffeeTheme.accentPrimary)
-                            Text("SUGGESTED FOR YOU")
-                                .font(.system(size: 11, weight: .bold))
-                                .tracking(1)
-                                .foregroundStyle(CoffeeTheme.accentPrimary)
-                        }
-
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(recommendation.ritual.title)
-                                .font(.title3.weight(.bold))
-                                .foregroundStyle(CoffeeTheme.textPrimary)
-
-                            Text(recommendation.reasoning)
-                                .font(.subheadline)
-                                .foregroundStyle(CoffeeTheme.textSecondary)
-                        }
-
-                        Button {
-                            let generator = UIImpactFeedbackGenerator(style: .medium)
-                            generator.impactOccurred()
-                            onSelectRitual(recommendation.ritual)
-                        } label: {
-                            HStack(spacing: 6) {
-                                Image(systemName: "play.fill")
-                                Text("Brew This Recipe")
-                            }
-                            .font(.subheadline.weight(.bold))
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 14)
-                            .background(CoffeeTheme.accentPrimary)
-                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            .shadow(color: CoffeeTheme.accentPrimary.opacity(0.3), radius: 6, y: 3)
-                        }
-                        .buttonStyle(.bounce)
-                        .padding(.top, 4)
-                    }
-                    .padding(18)
-                    .glassCard(cornerRadius: 20)
-                }
-                .padding(20)
-            }
-            .background(CoffeeTheme.bgPrimary.ignoresSafeArea())
-            .navigationTitle("Pick a Brew")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") {
-                        dismiss()
-                    }
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(CoffeeTheme.accentPrimary)
-                }
-            }
-        }
-    }
-
-    private func sheetChip(title: String, icon: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                Image(systemName: icon)
-                    .font(.caption2.weight(.semibold))
-                Text(title)
-                    .font(.caption.weight(.semibold))
-            }
-            .foregroundStyle(isSelected ? .white : CoffeeTheme.textPrimary)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 9)
-            .background(isSelected ? CoffeeTheme.accentPrimary : CoffeeTheme.card)
-            .clipShape(Capsule())
-            .overlay(
-                Capsule().stroke(isSelected ? Color.clear : CoffeeTheme.border, lineWidth: 1)
-            )
-        }
-        .buttonStyle(.bounce)
-    }
-}
-
-private enum MoodOption: String, CaseIterable {
-    case calm = "Calm"
-    case focused = "Focused"
-    case energetic = "Energetic"
-    case cozy = "Cozy"
-    case creative = "Creative"
-
-    var icon: String {
-        switch self {
-        case .calm: return "leaf.fill"
-        case .focused: return "scope"
-        case .energetic: return "bolt.fill"
-        case .cozy: return "cup.and.saucer.fill"
-        case .creative: return "paintbrush.fill"
-        }
-    }
-}
-
-private enum PreferenceOption: String, CaseIterable {
-    case sweetBalanced = "Sweet & Balanced"
-    case brightCitrus = "Bright & Citrus"
-    case chocolateBold = "Chocolatey & Bold"
-    case floralLight = "Floral & Light"
-    case nuttySmooth = "Nutty & Smooth"
-
-    var icon: String {
-        switch self {
-        case .sweetBalanced: return "circle.hexagongrid.fill"
-        case .brightCitrus: return "sun.max.fill"
-        case .chocolateBold: return "drop.fill"
-        case .floralLight: return "camera.macro"
-        case .nuttySmooth: return "oval.fill"
         }
     }
 }
