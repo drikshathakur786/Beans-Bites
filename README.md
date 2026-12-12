@@ -46,6 +46,16 @@ Great specialty coffee shouldn't feel intimidating. **Beans & Bites** guides fir
 
 ---
 
+## How the Backend Works (Local-First Architecture)
+
+**Beans & Bites** uses a **100% on-device, local-first backend** — no remote server, API keys, or cloud lock-in required — organized into three persistence layers:
+
+1. **SwiftData (`CoffeeModelContainer`)**: On-device SQLite persistence for structured relational data (`CoffeeBeanEntity` for scanned bean bags & freshness tracking, and `BrewSessionEntity` for brew logs & sensory ratings feeding the Taste Radar). Includes an automatic in-memory fallback if disk init fails.
+2. **Documents JSON & Media Store (`AppDataStore` · `AuthDataModel` · `UserDataModel`)**: Serializes app state (`app_state.json`), auth sessions (`auth_session.json`), custom recipe drafts (`structured_recipe_drafts.json`), and user-picked JPEGs inside the app's sandboxed `Documents/` directory. Bundled `AuthenticRecipeCatalog` + `CoffeeSampleData.json` automatically merge on launch without overwriting user data, and switching accounts clears previous user entities to keep sessions isolated.
+3. **`UserDefaults`**: Stores lightweight preferences such as onboarding state, saved brew templates, and daily/timer notification schedules.
+
+---
+
 ## Project Structure
 
 ```text
