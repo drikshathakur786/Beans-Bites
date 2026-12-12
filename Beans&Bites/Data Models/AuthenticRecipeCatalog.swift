@@ -49,7 +49,7 @@ enum AuthenticRecipeCatalog {
                 BrewStep(order: 3, title: "Meter Kaapi Aerial Pour", details: "Combine 30ml decoction with hot milk & sugar in a dabarah. Pour back and forth between dabarah and tumbler from an arm's height to generate thick aromatic foam.", startSecond: 140, endSecond: 180)
             ],
             tags: [.featured, .morningRitual],
-            imageName: "ritual_frenchpress",
+            imageName: "ritual_filter_kaapi",
             isSaved: true,
             isFeatured: true
         ))
@@ -92,7 +92,7 @@ enum AuthenticRecipeCatalog {
                 BrewStep(order: 3, title: "Cloud Pour & Rise", details: "Pour hot milk from height into the whipped cream; gently stir the bottom so the thick velvety mousse cloud rises on top.", startSecond: 120, endSecond: 150)
             ],
             tags: [.featured, .beginnerFriendly],
-            imageName: "ritual_latte",
+            imageName: "ritual_pheti_coffee",
             isSaved: true
         ))
 
@@ -134,7 +134,7 @@ enum AuthenticRecipeCatalog {
                 BrewStep(order: 3, title: "Malai Garnish", details: "Garnish with a sliver of soft tender coconut malai; stir gently for an electrolyte-rich, naturally sweet tropical sip.", startSecond: 90, endSecond: 120)
             ],
             tags: [.seasonal, .featured],
-            imageName: "ritual_kyoto",
+            imageName: "ritual_coconut_coldbrew",
             isSaved: true
         ))
 
@@ -217,7 +217,7 @@ enum AuthenticRecipeCatalog {
                 BrewStep(order: 3, title: "Brass Strain into Tumbler", details: "Strain through a fine cloth or brass filter into a clay cup; enjoy soothing, immunity-boosting digestive warmth.", startSecond: 180, endSecond: 210)
             ],
             tags: [.seasonal, .morningRitual],
-            imageName: "ritual_v60"
+            imageName: "ritual_masala_kaapi"
         ))
 
         // MARK: - 6. Subko-Style Orange Tonic Espresso
@@ -258,7 +258,7 @@ enum AuthenticRecipeCatalog {
                 BrewStep(order: 3, title: "Float & Orange Twist", details: "Pour espresso slowly over the tonic, express fresh Nagpur orange peel oils and drop the wedge in for sparkling effervescence.", startSecond: 40, endSecond: 60)
             ],
             tags: [.seasonal, .competition],
-            imageName: "ritual_espresso"
+            imageName: "ritual_orange_tonic"
         ))
 
         // MARK: - 7. Vietnamese-Style Indian Condensed Milk Iced Coffee
@@ -299,7 +299,7 @@ enum AuthenticRecipeCatalog {
                 BrewStep(order: 3, title: "Crushed Ice Swirl", details: "Fill glass to the brim with crushed ice and vigorously stir into rich, silky caramel gold.", startSecond: 140, endSecond: 180)
             ],
             tags: [.featured, .beginnerFriendly],
-            imageName: "ritual_frenchpress"
+            imageName: "ritual_vietnamese_iced"
         ))
 
         // MARK: - 8. Araku Valley Tribal Honey-Process Aeropress
@@ -381,7 +381,7 @@ enum AuthenticRecipeCatalog {
                 BrewStep(order: 3, title: "Pour Microfoam & Pistachio Dust", details: "Steam spiced milk to silky glossy microfoam, pour latte art, and garnish with roasted slivered pistachios.", startSecond: 75, endSecond: 120)
             ],
             tags: [.seasonal, .morningRitual],
-            imageName: "ritual_latte"
+            imageName: "ritual_kesar_latte"
         ))
 
         // MARK: - 10. Bengaluru Filter Cold Coffee
@@ -422,7 +422,7 @@ enum AuthenticRecipeCatalog {
                 BrewStep(order: 3, title: "Crown & Dust", details: "Pour into iced glass, crown with the 2-inch thick velvet froth, and dust with fresh coffee grounds.", startSecond: 70, endSecond: 90)
             ],
             tags: [.beginnerFriendly, .featured],
-            imageName: "ritual_latte"
+            imageName: "ritual_cold_coffee"
         ))
 
         // MARK: - 11. Malabar Cold Brew Kulfi Float (Desi Affogato)
@@ -463,7 +463,7 @@ enum AuthenticRecipeCatalog {
                 BrewStep(order: 3, title: "Spoon Melba", details: "As the condensed milk kulfi melts into the dark coffee, enjoy spoonfuls of rich bittersweet cream.", startSecond: 45, endSecond: 60)
             ],
             tags: [.seasonal, .beginnerFriendly],
-            imageName: "ritual_espresso"
+            imageName: "ritual_kulfi_float"
         ))
 
         // MARK: - 12. Wayanad Fine Robusta Espresso Romano
@@ -504,7 +504,7 @@ enum AuthenticRecipeCatalog {
                 BrewStep(order: 3, title: "Electric Crema Sip", details: "Sip immediately for an electric citrus and dark chocolate boost.", startSecond: 38, endSecond: 60)
             ],
             tags: [.morningRitual, .masterclass],
-            imageName: "ritual_espresso"
+            imageName: "ritual_espresso_romano"
         ))
 
         // MARK: - 13. Australian Velvet Flat White (Specialty Hot Milk)
@@ -586,7 +586,7 @@ enum AuthenticRecipeCatalog {
                 BrewStep(order: 3, title: "Affogare (Drown)", details: "Pour boiling hot espresso table-side over the gelato and crumble almond amaretti on top.", startSecond: 37, endSecond: 60)
             ],
             tags: [.seasonal, .beginnerFriendly],
-            imageName: "ritual_espresso"
+            imageName: "ritual_affogato"
         ))
 
         // MARK: - 15. Italian Espresso Shakerato (Authentic Cold)
@@ -627,7 +627,7 @@ enum AuthenticRecipeCatalog {
                 BrewStep(order: 3, title: "Fine Strain into Coupe", details: "Double strain into a chilled Martini coupe glass; serve immediately with creamy crema head.", startSecond: 45, endSecond: 60)
             ],
             tags: [.seasonal, .masterclass],
-            imageName: "ritual_espresso"
+            imageName: "ritual_shakerato"
         ))
 
         // MARK: - 16. Japanese V60 Kasuya 4:6 Method
@@ -709,7 +709,7 @@ enum AuthenticRecipeCatalog {
                 BrewStep(order: 3, title: "Rest and Foam Spooning", details: "Spoon the delicate crema into demitasse cup, bring to a second gentle rise, and pour unfiltered.", startSecond: 130, endSecond: 165)
             ],
             tags: [.featured, .masterclass],
-            imageName: "ritual_frenchpress"
+            imageName: "ritual_turkish"
         ))
 
         // MARK: - 18. Mexican Café de Olla
@@ -750,7 +750,7 @@ enum AuthenticRecipeCatalog {
                 BrewStep(order: 3, title: "Fine Strain into Jarrito", details: "Strain through cloth filter into traditional clay mug (jarrito de barro).", startSecond: 210, endSecond: 240)
             ],
             tags: [.seasonal, .morningRitual],
-            imageName: "ritual_frenchpress"
+            imageName: "ritual_cafe_de_olla"
         ))
 
         return rituals
