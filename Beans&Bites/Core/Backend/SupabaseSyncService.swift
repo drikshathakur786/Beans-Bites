@@ -638,12 +638,13 @@ final class SupabaseSyncService: ObservableObject {
 
     private static func fallbackImageName(for method: BrewMethod) -> String {
         switch method {
-        case .espresso: return "ritual_espresso_sunrise"
-        case .pourOver, .v60: return "ritual_pour_bloom"
-        case .aeropress: return "ritual_aeropress_clean"
-        case .coldBrew: return "ritual_coldbrew_velvet"
-        case .frenchPress: return "ritual_frenchpress_deep"
-        case .latte, .flatWhite: return "ritual_latte_velvet"
+        case .espresso: return "ritual_espresso"
+        case .pourOver, .v60: return "ritual_v60"
+        case .aeropress: return "ritual_aeropress"
+        case .coldBrew: return "ritual_kyoto"
+        case .frenchPress: return "ritual_frenchpress"
+        case .latte: return "ritual_latte"
+        case .flatWhite: return "ritual_flatwhite"
         }
     }
 }
