@@ -188,6 +188,7 @@ struct BeanCellarScreenView: View {
                     generator.impactOccurred()
                     bean.isFavorite.toggle()
                     try? modelContext.save()
+                    SupabaseSyncService.shared.pushBean(bean)
                 } label: {
                     Image(systemName: bean.isFavorite ? "heart.fill" : "heart")
                         .font(.caption.weight(.bold))
@@ -260,8 +261,10 @@ struct BeanCellarScreenView: View {
         .coffeeCard(cornerRadius: 18)
         .contextMenu {
             Button(role: .destructive) {
+                let deletedID = bean.id
                 modelContext.delete(bean)
                 try? modelContext.save()
+                SupabaseSyncService.shared.deleteBean(id: deletedID)
             } label: {
                 Label("Delete Bag", systemImage: "trash")
             }
@@ -291,7 +294,7 @@ struct BeanCellarScreenView: View {
     }
 
     private func seedInitialBeansIfNeeded() {
-        guard beans.isEmpty else { return }
+        guard beans.isEmpty, !SupabaseSyncService.shared.isCloudActive else { return }
 
         let sample1 = CoffeeBeanEntity(
             name: "Yirgacheffe Idido G1",
@@ -432,6 +435,7 @@ private struct AddBeanBagSheet: View {
 
         modelContext.insert(bean)
         try? modelContext.save()
+        SupabaseSyncService.shared.pushBean(bean)
         dismiss()
     }
 }

@@ -281,6 +281,7 @@ final class BrewFlowViewModel: ObservableObject {
         )
         context.insert(entity)
         try? context.save()
+        SupabaseSyncService.shared.pushBrewSession(entity)
     }
 
     func saveAsTemplate() {

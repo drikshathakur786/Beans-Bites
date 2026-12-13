@@ -242,6 +242,7 @@ final class AppDataStore: ObservableObject {
             activeBrewMethod = method
         }
         saveAppState()
+        SupabaseSyncService.shared.upsertCurrentProfile(from: self, user: UserDataModel.shared.getCurrentUser())
     }
 
     // MARK: - Basic Updates
@@ -292,6 +293,7 @@ final class AppDataStore: ObservableObject {
         }
 
         saveAppState()
+        SupabaseSyncService.shared.upsertCurrentProfile(from: self, user: UserDataModel.shared.getCurrentUser())
     }
 
     func applySignupPersonalization(
@@ -375,13 +377,17 @@ final class AppDataStore: ObservableObject {
         allRituals = uniqueRituals(allRituals)
         profile.savedRituals = allRituals.filter(\.isSaved)
         profile.stats.savesCount = profile.savedRituals.count
+        let isNowSaved = profile.savedRituals.contains { $0.id == ritualID }
         saveAppState()
+        SupabaseSyncService.shared.syncSavedRitual(ritualID: ritualID, isSaved: isNowSaved)
     }
 
     func toggleLike(postID: UUID) {
         guard let index = communityPosts.firstIndex(where: { $0.id == postID }) else { return }
         communityPosts[index].toggleLike()
+        let updatedLikes = communityPosts[index].likesCount
         saveAppState()
+        SupabaseSyncService.shared.updatePostLikes(postID: postID, likesCount: updatedLikes)
     }
 
     @discardableResult
@@ -450,6 +456,7 @@ final class AppDataStore: ObservableObject {
         communityPosts.insert(newPost, at: 0)
         communityDraft = .empty
         saveAppState()
+        SupabaseSyncService.shared.pushCommunityPost(newPost)
         return newPost
     }
 
@@ -469,6 +476,7 @@ final class AppDataStore: ObservableObject {
 
         communityPosts.removeAll { $0.id == id }
         saveAppState()
+        SupabaseSyncService.shared.deleteCommunityPost(id: id)
     }
 
     func logBrew(for ritualID: UUID, rating: Int) {
@@ -513,6 +521,49 @@ final class AppDataStore: ObservableObject {
         }
 
         normalizeBrewHistory()
+        saveAppState()
+    }
+
+    // MARK: - Cloud Sync Merge Helpers
+    func applyCloudSavedRitualIDs(_ ids: Set<UUID>) {
+        for index in curatedRituals.indices {
+            curatedRituals[index].isSaved = ids.contains(curatedRituals[index].id)
+        }
+        for index in trendingRituals.indices {
+            trendingRituals[index].isSaved = ids.contains(trendingRituals[index].id)
+        }
+        featuredRitual.isSaved = ids.contains(featuredRitual.id)
+        for index in communityPosts.indices {
+            communityPosts[index].ritual.isSaved = ids.contains(communityPosts[index].ritual.id)
+        }
+
+        let allRituals = uniqueRituals(curatedRituals + trendingRituals + [featuredRitual] + communityPosts.map(\.ritual))
+        profile.savedRituals = allRituals.filter(\.isSaved)
+        profile.stats.savesCount = profile.savedRituals.count
+        saveAppState()
+    }
+
+    func mergeCloudBrewHistory(_ logs: [BrewLog]) {
+        guard !logs.isEmpty else { return }
+        let existingKeys = Set(profile.brewHistory.map { $0.ritualID?.uuidString ?? "\($0.ritualTitle)|\($0.method.rawValue)" })
+        let newLogs = logs.filter { log in
+            let key = log.ritualID?.uuidString ?? "\(log.ritualTitle)|\(log.method.rawValue)"
+            return !existingKeys.contains(key)
+        }
+        guard !newLogs.isEmpty else { return }
+        profile.brewHistory = (profile.brewHistory + newLogs).sorted { $0.brewedAt > $1.brewedAt }
+        normalizeBrewHistory()
+        saveAppState()
+    }
+
+    func mergeCloudCommunityPosts(_ remotePosts: [CommunityPost]) {
+        guard !remotePosts.isEmpty else { return }
+        let existingIDs = Set(communityPosts.map(\.id))
+        var merged = communityPosts
+        for post in remotePosts where !existingIDs.contains(post.id) {
+            merged.append(post)
+        }
+        communityPosts = merged.sorted { $0.createdAt > $1.createdAt }
         saveAppState()
     }
 

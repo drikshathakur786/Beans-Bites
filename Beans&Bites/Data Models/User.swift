@@ -130,6 +130,22 @@ final class UserDataModel: ObservableObject {
         }
     }
 
+    func upsertCloudUser(_ user: User) {
+        if let index = users.firstIndex(where: { $0.id == user.id || $0.email.lowercased() == user.email.lowercased() }) {
+            users[index].username = user.username
+            users[index].fullName = user.fullName
+            users[index].email = user.email
+            users[index].level = user.level
+            users[index].bio = user.bio
+            users[index].favoriteBrewMethod = user.favoriteBrewMethod
+            users[index].profilePic = user.profilePic
+        } else {
+            users.append(user)
+        }
+        loggedInUserID = user.id
+        saveUsers()
+    }
+
     func logout() {
         loggedInUserID = nil
     }

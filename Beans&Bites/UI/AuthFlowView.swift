@@ -140,19 +140,28 @@ private struct SignInView: View {
                             return
                         }
 
-                        let ok = auth.signIn(input: SignInInput(email: normalizedEmail, password: normalizedPassword))
-                        if ok {
-                            errorText = nil
-                        } else {
-                            errorText = "Incorrect credentials. Please try again."
-                            resetSignInInputs()
+                        errorText = nil
+                        Task {
+                            let result = await auth.signInAsync(
+                                input: SignInInput(email: normalizedEmail, password: normalizedPassword)
+                            )
+                            if !result.success {
+                                errorText = result.message ?? "Incorrect credentials. Please try again."
+                                resetSignInInputs()
+                            }
                         }
                     } label: {
-                        Text("Continue")
-                            .font(.headline.weight(.semibold))
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 14)
+                        HStack(spacing: 8) {
+                            if auth.isAuthenticating {
+                                ProgressView()
+                                    .tint(.white)
+                            }
+                            Text(auth.isAuthenticating ? "Signing In..." : "Continue")
+                        }
+                        .font(.headline.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
                             .background(
                                 LinearGradient(
                                     colors: [Color(hex: "D19046"), Color(hex: "BD7027")],
@@ -808,11 +817,17 @@ private struct SignUpView: View {
                     Button {
                         primaryAction()
                     } label: {
-                        Text(step == .account ? "Next →" : "Create Account")
-                            .font(.headline.weight(.semibold))
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 14)
+                        HStack(spacing: 8) {
+                            if auth.isAuthenticating && step == .personalization {
+                                ProgressView()
+                                    .tint(.white)
+                            }
+                            Text(step == .account ? "Next →" : (auth.isAuthenticating ? "Creating..." : "Create Account"))
+                        }
+                        .font(.headline.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
                             .background(
                                 LinearGradient(
                                     colors: [Color(hex: "D29A52"), Color(hex: "C47A2C")],
@@ -930,6 +945,23 @@ private struct SignUpView: View {
 
         guard canProceedPersonalization else {
             statusText = "Select at least 2 flavors"
+            return
+        }
+
+        if SupabaseConfig.isConfigured {
+            statusText = nil
+            Task {
+                let result = await auth.signUpCloud(
+                    email: email,
+                    password: password,
+                    username: normalizedUsername,
+                    fullName: inferredDisplayName,
+                    favoriteMethod: selectedMethod,
+                    bio: selectedIntent,
+                    flavors: Array(selectedFlavors)
+                )
+                statusText = result.success ? "Welcome in." : (result.message ?? "Could not create account")
+            }
             return
         }
 
@@ -1078,14 +1110,22 @@ private struct ResetPasswordView: View {
 
                     Button {
                         emailFocused = false
-                        let ok = auth.requestPasswordReset(input: PasswordResetInput(email: email))
-                        responseText = ok ? "If an account matches \(email), a reset link has been sent." : "Enter a valid email"
+                        Task {
+                            let result = await auth.requestPasswordResetAsync(email: email)
+                            responseText = result.message
+                        }
                     } label: {
-                        Text("Send Reset Link")
-                            .font(.headline.weight(.semibold))
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 14)
+                        HStack(spacing: 8) {
+                            if auth.isAuthenticating {
+                                ProgressView()
+                                    .tint(.white)
+                            }
+                            Text(auth.isAuthenticating ? "Sending..." : "Send Reset Link")
+                        }
+                        .font(.headline.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
                             .background(
                                 LinearGradient(
                                     colors: [Color(hex: "D19046"), Color(hex: "BD7027")],

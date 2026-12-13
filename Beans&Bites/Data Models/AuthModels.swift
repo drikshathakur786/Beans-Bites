@@ -59,6 +59,7 @@ final class AuthDataModel: ObservableObject {
     private let archiveURL: URL
 
     @Published private(set) var session: AuthSession
+    @Published private(set) var isAuthenticating: Bool = false
 
     private init() {
         archiveURL = documentsDirectory
@@ -71,6 +72,11 @@ final class AuthDataModel: ObservableObject {
                 UserDataModel.shared.restoreLoggedInUser(id: userID)
                 if let user = UserDataModel.shared.getCurrentUser() {
                     AppDataStore.shared.syncWithUser(user)
+                }
+                if SupabaseConfig.isConfigured, KeychainStore.loadSession() != nil {
+                    Task {
+                        await SupabaseSyncService.shared.syncDownAll()
+                    }
                 }
             }
         } else {
@@ -173,10 +179,158 @@ final class AuthDataModel: ObservableObject {
         // 5. Reset navigation state
         AppDomainDataModel.shared.reset()
 
-        // 6. Mark user as logged out
+        // 6. Clear Keychain tokens and mark user as logged out
+        KeychainStore.clearSession()
         manager.logout()
         session = AuthSession(status: .signedOut, userID: nil, lastSignedInAt: nil)
         saveToDisk()
+    }
+
+    func signInAsync(input: SignInInput, allowDemoFallback: Bool = false) async -> (success: Bool, message: String?) {
+        guard input.isValid else {
+            return (false, "Enter your email and password.")
+        }
+
+        if allowDemoFallback || !SupabaseConfig.isConfigured {
+            let ok = signIn(input: input)
+            return (ok, ok ? nil : "Incorrect credentials. Please try again.")
+        }
+
+        isAuthenticating = true
+        defer { isAuthenticating = false }
+
+        do {
+            let tokens = try await SupabaseClient.shared.signIn(
+                email: input.email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
+                password: input.password
+            )
+
+            if AppDataStore.shared.profile.user.id != tokens.userID {
+                AppDataStore.shared.resetForNewUser()
+                CoffeeModelContainer.clearAllEntities()
+                UserDefaults.standard.removeObject(forKey: "brew_templates_v1")
+                AppCoordinatorViewModel.shared.resetForNewUser()
+                AppDomainDataModel.shared.reset()
+            }
+
+            let fallbackUser = User(
+                id: tokens.userID,
+                role: .brewer,
+                username: tokens.email.components(separatedBy: "@").first ?? "barista",
+                fullName: tokens.email.components(separatedBy: "@").first?.capitalized ?? "Specialty Brewer",
+                email: tokens.email,
+                password: "",
+                phoneNumber: "",
+                isPhoneVerified: true,
+                dateOfBirth: Date(),
+                location: "",
+                gender: .others,
+                level: 1,
+                bio: "Specialty coffee enthusiast",
+                favoriteBrewMethod: .pourOver,
+                profilePic: "avatar_alex"
+            )
+            UserDataModel.shared.upsertCloudUser(fallbackUser)
+            AppDataStore.shared.syncWithUser(fallbackUser)
+
+            session = AuthSession(status: .signedIn, userID: tokens.userID, lastSignedInAt: Date())
+            saveToDisk()
+
+            await SupabaseSyncService.shared.syncDownAll()
+            return (true, nil)
+        } catch {
+            return (false, error.localizedDescription)
+        }
+    }
+
+    func signUpCloud(
+        email: String,
+        password: String,
+        username: String,
+        fullName: String,
+        favoriteMethod: BrewMethod,
+        bio: String,
+        flavors: [FlavorNote]
+    ) async -> (success: Bool, message: String?) {
+        guard SupabaseConfig.isConfigured else {
+            return (false, SupabaseError.notConfigured.localizedDescription)
+        }
+
+        isAuthenticating = true
+        defer { isAuthenticating = false }
+
+        do {
+            let tokens = try await SupabaseClient.shared.signUp(
+                email: email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
+                password: password,
+                fullName: fullName,
+                username: username
+            )
+
+            AppDataStore.shared.resetForNewUser()
+            CoffeeModelContainer.clearAllEntities()
+            UserDefaults.standard.removeObject(forKey: "brew_templates_v1")
+            AppCoordinatorViewModel.shared.resetForNewUser()
+            AppDomainDataModel.shared.reset()
+
+            let cloudUser = User(
+                id: tokens.userID,
+                role: .brewer,
+                username: username,
+                fullName: fullName,
+                email: tokens.email,
+                password: "",
+                phoneNumber: "",
+                isPhoneVerified: true,
+                dateOfBirth: Date(),
+                location: "",
+                gender: .others,
+                level: 1,
+                bio: bio,
+                favoriteBrewMethod: favoriteMethod,
+                profilePic: "avatar_alex"
+            )
+            UserDataModel.shared.upsertCloudUser(cloudUser)
+            AppDataStore.shared.applySignupPersonalization(
+                userID: tokens.userID,
+                username: username,
+                displayName: fullName,
+                avatarName: "avatar_alex",
+                preferredMethod: favoriteMethod,
+                intent: bio,
+                flavors: flavors
+            )
+
+            session = AuthSession(status: .signedIn, userID: tokens.userID, lastSignedInAt: Date())
+            saveToDisk()
+
+            await SupabaseSyncService.shared.syncDownAll()
+            return (true, nil)
+        } catch {
+            return (false, error.localizedDescription)
+        }
+    }
+
+    func requestPasswordResetAsync(email: String) async -> (success: Bool, message: String) {
+        let input = PasswordResetInput(email: email)
+        guard input.isValid else {
+            return (false, "Enter a valid email")
+        }
+        guard SupabaseConfig.isConfigured else {
+            return (true, "If an account matches \(email), a reset link has been sent.")
+        }
+
+        isAuthenticating = true
+        defer { isAuthenticating = false }
+
+        do {
+            try await SupabaseClient.shared.sendPasswordReset(
+                email: email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            )
+            return (true, "Password reset link sent to \(email).")
+        } catch {
+            return (false, error.localizedDescription)
+        }
     }
 
     func requestPasswordReset(input: PasswordResetInput) -> Bool {
