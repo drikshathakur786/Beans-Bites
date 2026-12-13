@@ -168,6 +168,7 @@ final class AppDataStore: ObservableObject {
             saveAppState()
         }
 
+        syncCanonicalRecipeMedia(from: authenticRecipes)
         normalizeBrewHistoryIfNeeded()
     }
 
@@ -598,11 +599,57 @@ final class AppDataStore: ObservableObject {
         rituals[index].isSaved.toggle()
     }
 
+    private func syncCanonicalRecipeMedia(from authenticRecipes: [BrewRitual]) {
+        let imageByTitle = authenticRecipes.reduce(into: [String: String]()) { acc, ritual in
+            acc[ritual.title.lowercased()] = ritual.imageName
+        }
+        var didMutate = false
+
+        func applyMedia(to ritual: inout BrewRitual) {
+            if let canonical = imageByTitle[ritual.title.lowercased()], ritual.imageName != canonical {
+                ritual.imageName = canonical
+                didMutate = true
+            }
+        }
+
+        applyMedia(to: &featuredRitual)
+
+        for i in curatedRituals.indices { applyMedia(to: &curatedRituals[i]) }
+        for i in trendingRituals.indices { applyMedia(to: &trendingRituals[i]) }
+        for i in communityPosts.indices { applyMedia(to: &communityPosts[i].ritual) }
+        for i in profile.savedRituals.indices { applyMedia(to: &profile.savedRituals[i]) }
+        for i in profile.brewHistory.indices {
+            if let canonical = imageByTitle[profile.brewHistory[i].ritualTitle.lowercased()],
+               profile.brewHistory[i].thumbnailName != canonical {
+                profile.brewHistory[i].thumbnailName = canonical
+                didMutate = true
+            }
+        }
+
+        let dedupedCurated = uniqueRituals(curatedRituals)
+        if dedupedCurated.count != curatedRituals.count {
+            curatedRituals = dedupedCurated
+            didMutate = true
+        }
+        let dedupedTrending = uniqueRituals(trendingRituals)
+        if dedupedTrending.count != trendingRituals.count {
+            trendingRituals = dedupedTrending
+            didMutate = true
+        }
+
+        if didMutate {
+            saveAppState()
+        }
+    }
+
     private func uniqueRituals(_ rituals: [BrewRitual]) -> [BrewRitual] {
-        var seen: Set<UUID> = []
-        return rituals.filter {
-            let inserted = seen.insert($0.id).inserted
-            return inserted
+        var seenIDs: Set<UUID> = []
+        var seenTitles: Set<String> = []
+        return rituals.filter { ritual in
+            let idInserted = seenIDs.insert(ritual.id).inserted
+            let titleKey = ritual.title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            let titleInserted = seenTitles.insert(titleKey).inserted
+            return idInserted && titleInserted
         }
     }
 

@@ -668,7 +668,7 @@ enum AuthenticRecipeCatalog {
                 BrewStep(order: 3, title: "Drawdown & Swirl", details: "Allow clean drawdown for tea-like jasmine and bergamot clarity.", startSecond: 175, endSecond: 210)
             ],
             tags: [.featured, .masterclass],
-            imageName: "ritual_v60"
+            imageName: "ritual_v60_kasuya"
         ))
 
         // MARK: - 17. Traditional Turkish Cezve Kahve
