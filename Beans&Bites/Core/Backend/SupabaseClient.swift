@@ -345,7 +345,11 @@ actor SupabaseClient {
         request.httpBody = body
         request.setValue(SupabaseConfig.anonKey, forHTTPHeaderField: "apikey")
         request.setValue(contentType, forHTTPHeaderField: "Content-Type")
-        request.setValue("Bearer \(bearerToken ?? SupabaseConfig.anonKey)", forHTTPHeaderField: "Authorization")
+        if let bearerToken, !bearerToken.isEmpty {
+            request.setValue("Bearer \(bearerToken)", forHTTPHeaderField: "Authorization")
+        } else if SupabaseConfig.anonKey.hasPrefix("eyJ") {
+            request.setValue("Bearer \(SupabaseConfig.anonKey)", forHTTPHeaderField: "Authorization")
+        }
 
         for (header, value) in extraHeaders {
             request.setValue(value, forHTTPHeaderField: header)
