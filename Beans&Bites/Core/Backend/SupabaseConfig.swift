@@ -11,10 +11,10 @@ import Foundation
 
 enum SupabaseConfig {
     // 1. Replace with your Supabase Project URL (e.g. "https://xyzcompany.supabase.co")
-    static let defaultURLString = "https://YOUR_PROJECT_ID.supabase.co"
+    static let defaultURLString = "https://htrlnukpjlxdbyavjscs.supabase.co"
 
-    // 2. Replace with your Supabase anon/public API key
-    static let defaultAnonKey = "YOUR_SUPABASE_ANON_KEY"
+    // 2. Replace with your Supabase Publishable or anon API key
+    static let defaultAnonKey = "sb_publishable_b58i56S4F7iIZPMUIVyKww_6r2iSySF"
 
     static var urlString: String {
         if let plistValue = Bundle.main.object(forInfoDictionaryKey: "SUPABASE_URL") as? String,
@@ -35,8 +35,11 @@ enum SupabaseConfig {
     }
 
     static var baseURL: URL? {
-        guard isConfigured else { return nil }
-        return URL(string: urlString)
+        guard isConfigured, let rawURL = URL(string: urlString),
+              let scheme = rawURL.scheme, let host = rawURL.host else {
+            return nil
+        }
+        return URL(string: "\(scheme)://\(host)")
     }
 
     static var isConfigured: Bool {
