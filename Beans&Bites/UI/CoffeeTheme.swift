@@ -142,12 +142,13 @@ extension View {
         }
     }
 
-    /// Native iOS Interactive Liquid Glass Capsule for floating iPhone controls and pills
+    /// Native iOS Liquid Glass Capsule for floating iPhone controls and pills
     @ViewBuilder
     func interactiveGlassCapsule() -> some View {
         if #available(iOS 26.0, *) {
             self
-                .glassEffect(.regular.interactive(), in: Capsule())
+                .contentShape(Capsule())
+                .glassEffect(.regular, in: Capsule())
         } else {
             self
                 .background(.ultraThinMaterial, in: Capsule())
@@ -166,12 +167,13 @@ extension View {
         }
     }
 
-    /// Native iOS Interactive Liquid Glass Circle for compact floating icon buttons
+    /// Native iOS Liquid Glass Circle for compact floating icon buttons
     @ViewBuilder
     func interactiveGlassCircle() -> some View {
         if #available(iOS 26.0, *) {
             self
-                .glassEffect(.regular.interactive(), in: Circle())
+                .contentShape(Circle())
+                .glassEffect(.regular, in: Circle())
         } else {
             self
                 .background(.ultraThinMaterial, in: Circle())
