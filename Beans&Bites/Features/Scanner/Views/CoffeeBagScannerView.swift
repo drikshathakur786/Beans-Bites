@@ -391,6 +391,7 @@ struct CoffeeBagScannerView: View {
 
         modelContext.insert(bean)
         try? modelContext.save()
+        SupabaseSyncService.shared.pushBean(bean)
 
         let generator = UINotificationFeedbackGenerator()
         generator.notificationOccurred(.success)

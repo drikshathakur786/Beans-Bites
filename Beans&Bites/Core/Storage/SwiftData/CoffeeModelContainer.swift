@@ -32,6 +32,7 @@ final class CoffeeModelContainer {
         let context = shared.mainContext
         do {
             try context.delete(model: BrewSessionEntity.self)
+            try context.delete(model: CoffeeBeanEntity.self)
             try context.save()
         } catch {
             print("CoffeeModelContainer: failed to clear entities – \(error)")
