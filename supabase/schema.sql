@@ -204,16 +204,27 @@ insert into storage.buckets (id, name, public)
 values ('coffee-media', 'coffee-media', true)
 on conflict (id) do nothing;
 
+-- Public buckets serve direct object URLs automatically without a broad SELECT policy.
+-- Scope SELECT/INSERT/UPDATE/DELETE strictly to the authenticated user's own folder so clients cannot list other users' files.
 drop policy if exists "Public read access for coffee-media" on storage.objects;
-create policy "Public read access for coffee-media"
+
+drop policy if exists "Users read own files in coffee-media" on storage.objects;
+create policy "Users read own files in coffee-media"
     on storage.objects for select
-    using (bucket_id = 'coffee-media');
+    to authenticated
+    using (bucket_id = 'coffee-media' and auth.uid()::text = (storage.foldername(name))[1]);
 
 drop policy if exists "Authenticated users upload to coffee-media" on storage.objects;
 create policy "Authenticated users upload to coffee-media"
     on storage.objects for insert
     to authenticated
     with check (bucket_id = 'coffee-media' and auth.uid()::text = (storage.foldername(name))[1]);
+
+drop policy if exists "Users update own files in coffee-media" on storage.objects;
+create policy "Users update own files in coffee-media"
+    on storage.objects for update
+    to authenticated
+    using (bucket_id = 'coffee-media' and auth.uid()::text = (storage.foldername(name))[1]);
 
 drop policy if exists "Users delete own files in coffee-media" on storage.objects;
 create policy "Users delete own files in coffee-media"
