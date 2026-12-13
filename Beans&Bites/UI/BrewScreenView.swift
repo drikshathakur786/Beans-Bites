@@ -429,8 +429,14 @@ struct BrewScreenView: View {
     }
 
     private func uniqueRituals(_ rituals: [BrewRitual]) -> [BrewRitual] {
-        var seen = Set<UUID>()
-        return rituals.filter { seen.insert($0.id).inserted }
+        var seenIDs = Set<UUID>()
+        var seenTitles = Set<String>()
+        return rituals.filter { ritual in
+            let idOK = seenIDs.insert(ritual.id).inserted
+            let titleKey = ritual.title.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+            let titleOK = seenTitles.insert(titleKey).inserted
+            return idOK && titleOK
+        }
     }
 }
 
