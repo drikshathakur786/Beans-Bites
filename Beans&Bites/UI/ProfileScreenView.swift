@@ -147,12 +147,6 @@ struct ProfileScreenView: View {
                     .presentationDetents([.medium, .large])
                     .presentationCornerRadius(28)
             }
-            .confirmationDialog("Sign out of Beans & Bites?", isPresented: $showSignOutConfirm, titleVisibility: .visible) {
-                Button("Sign Out", role: .destructive) {
-                    auth.signOut()
-                }
-                Button("Cancel", role: .cancel) { }
-            }
             .alert("Delete Recipe?", isPresented: $showDeleteConfirm, presenting: postPendingDelete) { post in
                 Button("Delete", role: .destructive) {
                     store.deletePost(id: post.id)
@@ -742,6 +736,12 @@ struct ProfileScreenView: View {
                 .padding(14)
             }
             .buttonStyle(PressableBounceButtonStyle())
+            .confirmationDialog("Sign out of Beans & Bites?", isPresented: $showSignOutConfirm, titleVisibility: .visible) {
+                Button("Sign Out", role: .destructive) {
+                    auth.signOut()
+                }
+                Button("Cancel", role: .cancel) { }
+            }
         }
         .background(CoffeeTheme.card)
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
