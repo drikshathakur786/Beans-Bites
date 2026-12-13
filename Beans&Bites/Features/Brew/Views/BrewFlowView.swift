@@ -56,6 +56,26 @@ struct BrewFlowView: View {
             .navigationTitle(vm.activeRitualTitle ?? "Brew Session")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                if vm.stage != .methodSelection {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button {
+                            if vm.stage == .setup && ritual != nil {
+                                dismiss()
+                            } else {
+                                vm.back()
+                            }
+                        } label: {
+                            HStack(spacing: 4) {
+                                Image(systemName: "chevron.left")
+                                    .font(.subheadline.weight(.semibold))
+                                Text("Back")
+                                    .font(.subheadline.weight(.medium))
+                            }
+                            .foregroundStyle(CoffeeTheme.accentPrimary)
+                        }
+                    }
+                }
+
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Close") {
                         dismiss()

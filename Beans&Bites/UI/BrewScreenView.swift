@@ -334,6 +334,28 @@ struct BrewScreenView: View {
                             recipeGridCard(ritual)
                         }
                         .buttonStyle(PressableBounceButtonStyle())
+                        .overlay(alignment: .topTrailing) {
+                            Button {
+                                let generator = UIImpactFeedbackGenerator(style: .light)
+                                generator.impactOccurred()
+                                withAnimation(.spring(response: 0.25, dampingFraction: 0.7)) {
+                                    store.toggleSave(ritualID: ritual.id)
+                                }
+                            } label: {
+                                ZStack {
+                                    Circle()
+                                        .fill(Color.black.opacity(0.45))
+                                        .frame(width: 30, height: 30)
+                                    Image(systemName: ritual.isSaved ? "heart.fill" : "heart")
+                                        .font(.system(size: 13, weight: .semibold))
+                                        .foregroundStyle(ritual.isSaved ? Color.red : Color.white)
+                                }
+                                .contentShape(Circle())
+                            }
+                            .buttonStyle(.plain)
+                            .padding(20)
+                            .accessibilityLabel(ritual.isSaved ? "Remove from Favorites" : "Add to Favorites")
+                        }
                     }
                 }
             }
@@ -343,8 +365,8 @@ struct BrewScreenView: View {
     // MARK: - Recipe Grid Card
     private func recipeGridCard(_ ritual: BrewRitual) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            // Recipe Image Thumbnail with Favorite Button
-            ZStack(alignment: .topTrailing) {
+            // Recipe Image Thumbnail
+            Group {
                 if let uiImg = UIImage.recipeImage(named: ritual.imageName) {
                     Image(uiImage: uiImg)
                         .resizable()
@@ -362,23 +384,6 @@ struct BrewScreenView: View {
                             .foregroundStyle(CoffeeTheme.accentPrimary.opacity(0.6))
                     }
                 }
-
-                Button {
-                    let generator = UIImpactFeedbackGenerator(style: .light)
-                    generator.impactOccurred()
-                    store.toggleSave(ritualID: ritual.id)
-                } label: {
-                    ZStack {
-                        Circle()
-                            .fill(Color.black.opacity(0.42))
-                            .frame(width: 30, height: 30)
-                        Image(systemName: ritual.isSaved ? "heart.fill" : "heart")
-                            .font(.system(size: 13))
-                            .foregroundStyle(ritual.isSaved ? Color.red : Color.white)
-                    }
-                }
-                .buttonStyle(PlainButtonStyle())
-                .padding(8)
             }
 
             // Recipe Title

@@ -366,7 +366,11 @@ final class AppDataStore: ObservableObject {
             featuredRitual.isSaved.toggle()
         }
 
-        var allRituals = curatedRituals + trendingRituals + [featuredRitual]
+        for index in communityPosts.indices where communityPosts[index].ritual.id == ritualID {
+            communityPosts[index].ritual.isSaved.toggle()
+        }
+
+        var allRituals = curatedRituals + trendingRituals + [featuredRitual] + communityPosts.map(\.ritual)
         allRituals = uniqueRituals(allRituals)
         profile.savedRituals = allRituals.filter(\.isSaved)
         profile.stats.savesCount = profile.savedRituals.count
