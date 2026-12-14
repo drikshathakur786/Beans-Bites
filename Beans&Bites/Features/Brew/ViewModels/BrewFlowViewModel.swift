@@ -54,8 +54,8 @@ final class BrewFlowViewModel: ObservableObject {
     enum BrewStage {
         case methodSelection
         case setup
-        case guided
         case tasteLog
+        case guided
     }
 
     @Published var stage: BrewStage = .methodSelection
@@ -78,6 +78,9 @@ final class BrewFlowViewModel: ObservableObject {
     @Published var body: Double = 3
     @Published var flavorNotes: String = ""
     @Published var selectedSCAFlavorNotes: [String] = []
+    @Published var beanOriginSummary: String?
+    @Published var pairingSummary: String?
+    @Published var loggedBrewCount: Int = 0
 
     @Published var savedTemplates: [BrewTemplateDraft] = []
     @Published var templateName: String = ""
@@ -121,11 +124,11 @@ final class BrewFlowViewModel: ObservableObject {
         case .methodSelection:
             stage = .setup
         case .setup:
+            stage = .tasteLog
+        case .tasteLog:
             startGuidedBrew()
         case .guided:
             finishGuidedBrew()
-        case .tasteLog:
-            break
         }
     }
 
@@ -135,11 +138,11 @@ final class BrewFlowViewModel: ObservableObject {
             break
         case .setup:
             stage = .methodSelection
+        case .tasteLog:
+            stage = .setup
         case .guided:
             pauseTimer()
-            stage = .setup
-        case .tasteLog:
-            stage = .guided
+            stage = .tasteLog
         }
     }
 
@@ -163,10 +166,80 @@ final class BrewFlowViewModel: ObservableObject {
             guidedSteps = Self.steps(for: ritual.method)
         }
 
+        populateTasteProfile(for: ritual)
+
         currentStepIndex = 0
         elapsedSeconds = 0
         stage = .setup
         statusMessage = "Loaded \(ritual.title)"
+    }
+
+    private func populateTasteProfile(for ritual: BrewRitual) {
+        beanOriginSummary = "\(ritual.bean.name) · \(ritual.bean.origin)"
+        pairingSummary = ritual.pairing.map { "\($0.name) · \($0.category)" }
+        selectedSCAFlavorNotes = ritual.bean.notes.map { note in
+            switch note {
+            case .stoneFruit: return "Stone Fruit"
+            default: return note.rawValue.capitalized
+            }
+        }
+
+        let descriptor = FetchDescriptor<BrewSessionEntity>(
+            sortBy: [SortDescriptor(\.brewedAt, order: .reverse)]
+        )
+        let entities = (try? CoffeeModelContainer.shared.mainContext.fetch(descriptor)) ?? []
+        let matching = entities.filter { $0.ritualID == ritual.id || $0.ritualTitle == ritual.title }
+        loggedBrewCount = matching.count
+
+        if let latest = matching.first {
+            acidity = latest.acidity
+            sweetness = latest.sweetness
+            bitterness = latest.bitterness
+            body = latest.body
+            let extraNotes = latest.flavorNotes
+                .split(separator: ",")
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .filter { !$0.isEmpty }
+            if !extraNotes.isEmpty {
+                selectedSCAFlavorNotes = Array(NSOrderedSet(array: selectedSCAFlavorNotes + extraNotes)) as? [String] ?? selectedSCAFlavorNotes
+            }
+            flavorNotes = latest.notes
+            return
+        }
+
+        let (baseAcidity, baseSweetness, baseBitterness, baseBody): (Double, Double, Double, Double) = {
+            switch ritual.roast {
+            case .light:
+                return (4.5, 3.0, 1.5, 1.5)
+            case .medium:
+                return (3.0, 4.0, 2.0, 3.0)
+            case .mediumDark:
+                return (1.5, 4.0, 3.0, 4.0)
+            case .dark:
+                return (1.5, 3.0, 4.5, 4.5)
+            }
+        }()
+
+        var adjAcidity = baseAcidity
+        var adjSweetness = baseSweetness
+        var adjBitterness = baseBitterness
+        var adjBody = baseBody
+
+        if ritual.method == .coldBrew {
+            adjAcidity = max(1.5, adjAcidity - 1.5)
+            adjBitterness = max(1.5, adjBitterness - 1.0)
+            adjSweetness = min(4.5, adjSweetness + 0.8)
+        } else if ritual.method == .latte || ritual.method == .flatWhite {
+            adjAcidity = max(1.5, adjAcidity - 0.8)
+            adjSweetness = min(4.5, adjSweetness + 0.8)
+            adjBody = min(4.5, adjBody + 0.8)
+        }
+
+        acidity = adjAcidity
+        sweetness = adjSweetness
+        bitterness = adjBitterness
+        body = adjBody
+        flavorNotes = ritual.subtitle
     }
 
     func applyTemplate(_ template: BrewTemplateDraft) {
@@ -237,7 +310,7 @@ final class BrewFlowViewModel: ObservableObject {
 
     func finishGuidedBrew() {
         pauseTimer()
-        stage = .tasteLog
+        saveBrewLog()
 
         let generator = UINotificationFeedbackGenerator()
         generator.notificationOccurred(.success)
@@ -309,6 +382,10 @@ final class BrewFlowViewModel: ObservableObject {
         stage = .methodSelection
         notes = ""
         flavorNotes = ""
+        selectedSCAFlavorNotes = []
+        beanOriginSummary = nil
+        pairingSummary = nil
+        loggedBrewCount = 0
         statusMessage = nil
         acidity = 3
         sweetness = 3
@@ -384,9 +461,9 @@ final class BrewFlowViewModel: ObservableObject {
             ]
         case .coldBrew:
             return [
-                GuidedBrewStep(title: "Combine", detail: "Mix grounds and water.", durationSeconds: 120),
-                GuidedBrewStep(title: "Steep", detail: "Long steep for smooth body.", durationSeconds: 480),
-                GuidedBrewStep(title: "Filter", detail: "Strain into clean container.", durationSeconds: 120)
+                GuidedBrewStep(title: "Combine", detail: "Mix coarse grounds and cold filtered water.", durationSeconds: 60),
+                GuidedBrewStep(title: "Steep", detail: "Agitate gently and steep for smooth body.", durationSeconds: 180),
+                GuidedBrewStep(title: "Filter", detail: "Strain cleanly into chilled container.", durationSeconds: 60)
             ]
         case .aeropress:
             return [

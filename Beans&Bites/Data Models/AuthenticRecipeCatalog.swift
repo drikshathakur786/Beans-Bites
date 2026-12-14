@@ -87,7 +87,7 @@ enum AuthenticRecipeCatalog {
                 grindSize: .fine
             ),
             steps: [
-                BrewStep(order: 1, title: "The Desi Whip", details: "In a mug, beat 2 tsp coffee powder, 2 tsp sugar, and 1 tbsp warm water with a spoon for 3 minutes until it turns into a pale golden, fluffy mousse.", startSecond: 0, endSecond: 90, isActive: true),
+                BrewStep(order: 1, title: "The Desi Whip", details: "In a mug, beat 2 tsp coffee powder, 2 tsp sugar, and 1 tbsp warm water with a spoon for 90 seconds until it turns into a pale golden, fluffy mousse.", startSecond: 0, endSecond: 90, isActive: true),
                 BrewStep(order: 2, title: "Steam Milk Hot", details: "Heat 150ml creamy whole milk until steaming and bubbly.", startSecond: 90, endSecond: 120),
                 BrewStep(order: 3, title: "Cloud Pour & Rise", details: "Pour hot milk from height into the whipped cream; gently stir the bottom so the thick velvety mousse cloud rises on top.", startSecond: 120, endSecond: 150)
             ],
@@ -172,7 +172,7 @@ enum AuthenticRecipeCatalog {
             ),
             steps: [
                 BrewStep(order: 1, title: "Monsoon Bloom", details: "Saturate 24g coarse grounds with 80ml water at 94°C for 45 seconds to release cedar aromatics.", startSecond: 0, endSecond: 45, isActive: true),
-                BrewStep(order: 2, title: "Full Immersion Steep", details: "Fill remaining 280ml water, stir the coffee crust twice, cover with plunger and steep for 3 minutes.", startSecond: 45, endSecond: 210),
+                BrewStep(order: 2, title: "Full Immersion Steep", details: "Fill remaining 280ml water, stir the coffee crust twice, cover with plunger and steep for 2 minutes 45 seconds.", startSecond: 45, endSecond: 210),
                 BrewStep(order: 3, title: "Velvet Plunge", details: "Slowly press down the mesh plunger and pour for an ultra-low acid, syrupy dark chocolate brew.", startSecond: 210, endSecond: 240)
             ],
             tags: [.masterclass, .featured],
@@ -247,7 +247,7 @@ enum AuthenticRecipeCatalog {
                 doseGrams: 18,
                 waterMilliliters: 160,
                 ratioText: "1:9",
-                targetTimeSeconds: 45,
+                targetTimeSeconds: 60,
                 temperatureCelsius: 93,
                 milkTemperatureCelsius: nil,
                 grindSize: .fine
@@ -493,7 +493,7 @@ enum AuthenticRecipeCatalog {
                 doseGrams: 18,
                 waterMilliliters: 36,
                 ratioText: "1:2",
-                targetTimeSeconds: 28,
+                targetTimeSeconds: 60,
                 temperatureCelsius: 94,
                 milkTemperatureCelsius: nil,
                 grindSize: .fine
@@ -534,7 +534,7 @@ enum AuthenticRecipeCatalog {
                 doseGrams: 19,
                 waterMilliliters: 38,
                 ratioText: "1:2",
-                targetTimeSeconds: 26,
+                targetTimeSeconds: 85,
                 temperatureCelsius: 93,
                 milkTemperatureCelsius: 62,
                 grindSize: .fine
@@ -575,7 +575,7 @@ enum AuthenticRecipeCatalog {
                 doseGrams: 18,
                 waterMilliliters: 30,
                 ratioText: "1:1.7",
-                targetTimeSeconds: 22,
+                targetTimeSeconds: 60,
                 temperatureCelsius: 94,
                 milkTemperatureCelsius: nil,
                 grindSize: .fine
@@ -616,7 +616,7 @@ enum AuthenticRecipeCatalog {
                 doseGrams: 18,
                 waterMilliliters: 36,
                 ratioText: "1:2",
-                targetTimeSeconds: 25,
+                targetTimeSeconds: 60,
                 temperatureCelsius: 94,
                 milkTemperatureCelsius: nil,
                 grindSize: .fine
@@ -746,7 +746,7 @@ enum AuthenticRecipeCatalog {
             ),
             steps: [
                 BrewStep(order: 1, title: "Simmer Spices & Piloncillo", details: "Dissolve unrefined piloncillo cone with Mexican Ceylon cinnamon stick and fresh orange peel in water.", startSecond: 0, endSecond: 90, isActive: true),
-                BrewStep(order: 2, title: "Infuse Coarse Grounds", details: "Remove from heat, stir in Chiapas coarse grounds, cover and steep for 3 minutes.", startSecond: 90, endSecond: 210),
+                BrewStep(order: 2, title: "Infuse Coarse Grounds", details: "Remove from heat, stir in Chiapas coarse grounds, cover and steep for 2 minutes.", startSecond: 90, endSecond: 210),
                 BrewStep(order: 3, title: "Fine Strain into Jarrito", details: "Strain through cloth filter into traditional clay mug (jarrito de barro).", startSecond: 210, endSecond: 240)
             ],
             tags: [.seasonal, .morningRitual],

@@ -9,7 +9,6 @@ import UIKit
 struct BrewFlowView: View {
     @StateObject private var vm = BrewFlowViewModel()
     @Environment(\.dismiss) private var dismiss
-    @State private var didSaveBrew = false
 
     var ritual: BrewRitual?
 
@@ -35,10 +34,10 @@ struct BrewFlowView: View {
                             methodSelectionStage
                         case .setup:
                             setupStage
-                        case .guided:
-                            guidedStopwatchStage
                         case .tasteLog:
                             tasteLogStage
+                        case .guided:
+                            guidedStopwatchStage
                         }
 
                         if let statusMessage = vm.statusMessage {
@@ -78,9 +77,9 @@ struct BrewFlowView: View {
     // MARK: - Stage Progress Bar
     private var stageProgressBar: some View {
         HStack(spacing: 8) {
-            stageStepPill(label: "Setup", targetStage: .setup, isActive: vm.stage == .methodSelection || vm.stage == .setup, isCompleted: vm.stage == .guided || vm.stage == .tasteLog)
-            stageStepPill(label: "Brew", targetStage: .guided, isActive: vm.stage == .guided, isCompleted: vm.stage == .tasteLog)
-            stageStepPill(label: "Taste", targetStage: .tasteLog, isActive: vm.stage == .tasteLog, isCompleted: false)
+            stageStepPill(label: "Setup", targetStage: .setup, isActive: vm.stage == .methodSelection || vm.stage == .setup, isCompleted: vm.stage == .tasteLog || vm.stage == .guided)
+            stageStepPill(label: "Taste", targetStage: .tasteLog, isActive: vm.stage == .tasteLog, isCompleted: vm.stage == .guided)
+            stageStepPill(label: "Brew", targetStage: .guided, isActive: vm.stage == .guided, isCompleted: false)
         }
         .padding(.vertical, 4)
     }
@@ -257,10 +256,10 @@ struct BrewFlowView: View {
                     vm.advance()
                 } label: {
                     HStack(spacing: 6) {
-                        Image(systemName: "play.fill")
-                            .font(.caption.weight(.bold))
-                        Text("Start Extraction")
+                        Text("Continue to Taste")
                             .font(.headline.weight(.bold))
+                        Image(systemName: "arrow.right")
+                            .font(.caption.weight(.bold))
                     }
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
@@ -420,10 +419,10 @@ struct BrewFlowView: View {
                     vm.advance()
                 } label: {
                     HStack(spacing: 6) {
-                        Image(systemName: "play.fill")
-                            .font(.caption.weight(.bold))
-                        Text("Start Timer")
+                        Text("Continue to Taste")
                             .font(.headline.weight(.bold))
+                        Image(systemName: "arrow.right")
+                            .font(.caption.weight(.bold))
                     }
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
@@ -612,143 +611,159 @@ struct BrewFlowView: View {
         }
     }
 
-    // MARK: - Sensory Taste Log Stage
+    // MARK: - Non-Interactive Taste Log Stage
     private var tasteLogStage: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Sensory Taste Log")
-                    .font(.title2.weight(.bold))
+                Text("Taste Log")
+                    .font(.title3.weight(.bold))
                     .foregroundStyle(CoffeeTheme.textPrimary)
-                Text("Rate your extraction to calibrate future recommendations.")
-                    .font(.caption)
-                    .foregroundStyle(CoffeeTheme.textSecondary)
+
+                Text(
+                    vm.loggedBrewCount > 0
+                    ? "Logged sensory profile from \(vm.loggedBrewCount) previous brew\(vm.loggedBrewCount == 1 ? "" : "s") of \(vm.activeRitualTitle ?? "this coffee")."
+                    : "Sensory taste profile and tasting notes for \(vm.activeRitualTitle ?? "this coffee")."
+                )
+                .font(.subheadline)
+                .foregroundStyle(CoffeeTheme.textSecondary)
             }
 
-            VStack(spacing: 12) {
-                sensoryLevelRow(
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                sensoryInfoTile(
+                    icon: "sparkles",
                     title: "Acidity",
+                    level: SensoryLevel.from(value: vm.acidity),
                     lowDesc: "Mellow & Soft",
                     medDesc: "Balanced & Refreshing",
-                    highDesc: "Bright & Crisp",
-                    value: $vm.acidity
+                    highDesc: "Bright & Crisp"
                 )
-                sensoryLevelRow(
+                sensoryInfoTile(
+                    icon: "drop.fill",
                     title: "Sweetness",
+                    level: SensoryLevel.from(value: vm.sweetness),
                     lowDesc: "Subtle & Natural",
                     medDesc: "Honey & Caramel",
-                    highDesc: "Rich & Syrupy",
-                    value: $vm.sweetness
+                    highDesc: "Rich & Syrupy"
                 )
-                sensoryLevelRow(
+                sensoryInfoTile(
+                    icon: "flame.fill",
                     title: "Bitterness",
+                    level: SensoryLevel.from(value: vm.bitterness),
                     lowDesc: "Clean & Sweet Finish",
                     medDesc: "Mild Dark Chocolate",
-                    highDesc: "Bold & Intense Roast",
-                    value: $vm.bitterness
+                    highDesc: "Bold & Intense Roast"
                 )
-                sensoryLevelRow(
+                sensoryInfoTile(
+                    icon: "cup.and.saucer.fill",
                     title: "Body",
+                    level: SensoryLevel.from(value: vm.body),
                     lowDesc: "Light & Tea-like",
                     medDesc: "Smooth & Velvety",
-                    highDesc: "Heavy & Full-bodied",
-                    value: $vm.body
+                    highDesc: "Heavy & Full-bodied"
                 )
             }
 
-            // SCA Cupping Flavor Palette
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    HStack(spacing: 6) {
-                        Image(systemName: "circle.hexagongrid.fill")
+            if !vm.selectedSCAFlavorNotes.isEmpty || vm.beanOriginSummary != nil {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Flavor Notes")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(CoffeeTheme.textPrimary)
+
+                    if let origin = vm.beanOriginSummary {
+                        Text(origin)
                             .font(.caption)
-                            .foregroundStyle(CoffeeTheme.accentPrimary)
-                        Text("SCA Cupping Palette")
-                            .font(.subheadline.weight(.bold))
-                            .foregroundStyle(CoffeeTheme.textPrimary)
+                            .foregroundStyle(CoffeeTheme.textSecondary)
                     }
-                    Spacer()
-                    Text("Tap notes to add")
-                        .font(.caption2)
-                        .foregroundStyle(CoffeeTheme.textTertiary)
+
+                    if !vm.selectedSCAFlavorNotes.isEmpty {
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 100), spacing: 8)], spacing: 8) {
+                            ForEach(vm.selectedSCAFlavorNotes, id: \.self) { note in
+                                Text(note)
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(CoffeeTheme.accentPrimary)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 7)
+                                    .frame(maxWidth: .infinity)
+                                    .background(CoffeeTheme.accentPrimary.opacity(0.12))
+                                    .clipShape(Capsule())
+                            }
+                        }
+                    }
+                }
+                .padding(14)
+                .coffeeCard(cornerRadius: 16)
+            }
+
+            if !vm.flavorNotes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || vm.pairingSummary != nil {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Tasting Notes")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(CoffeeTheme.textPrimary)
+
+                    if !vm.flavorNotes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        Text(vm.flavorNotes)
+                            .font(.subheadline)
+                            .foregroundStyle(CoffeeTheme.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+
+                    if let pairing = vm.pairingSummary {
+                        Text("Best paired with \(pairing)")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(CoffeeTheme.accentWarmGold)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(14)
+                .coffeeCard(cornerRadius: 16)
+            }
+
+            // Stage Navigation Actions
+            HStack(spacing: 12) {
+                Button {
+                    vm.back()
+                } label: {
+                    Text("Back")
+                        .font(.headline.weight(.semibold))
+                        .foregroundStyle(CoffeeTheme.textSecondary)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(CoffeeTheme.card)
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .stroke(CoffeeTheme.border.opacity(0.8), lineWidth: 1)
+                        )
                 }
 
-                SCAFlavorWheelPickerView(selectedNotes: $vm.selectedSCAFlavorNotes)
-            }
-            .padding(14)
-            .coffeeCard()
-
-            // Additional Cupping Notes
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Additional Tasting Observations")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(CoffeeTheme.textSecondary)
-
-                TextField("e.g. Silky mouthfeel, lingering cane sugar finish...", text: $vm.flavorNotes, axis: .vertical)
-                    .lineLimit(2...3)
-                    .font(.subheadline)
-                    .padding(12)
-                    .background(CoffeeTheme.cardAlt)
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-            }
-            .padding(14)
-            .coffeeCard()
-
-            // Save Actions
-            VStack(spacing: 10) {
                 Button {
-                    let generator = UINotificationFeedbackGenerator()
-                    generator.notificationOccurred(.success)
-                    vm.saveBrewLog()
-                    withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
-                        didSaveBrew = true
-                    }
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.9) {
-                        vm.reset()
-                        dismiss()
-                    }
+                    let generator = UIImpactFeedbackGenerator(style: .medium)
+                    generator.impactOccurred()
+                    vm.advance()
                 } label: {
                     HStack(spacing: 6) {
-                        Image(systemName: didSaveBrew ? "checkmark.seal.fill" : "checkmark.circle.fill")
-                        Text(didSaveBrew ? "Saved to Brew History" : "Save to Brew History")
+                        Image(systemName: "play.fill")
+                            .font(.caption.weight(.bold))
+                        Text("Start Extraction")
                             .font(.headline.weight(.bold))
                     }
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
-                    .background(didSaveBrew ? CoffeeTheme.accentSuccess : CoffeeTheme.accentPrimary)
+                    .background(CoffeeTheme.accentPrimary)
                     .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .shadow(color: (didSaveBrew ? CoffeeTheme.accentSuccess : CoffeeTheme.accentPrimary).opacity(0.3), radius: 6, y: 3)
-                }
-                .disabled(didSaveBrew)
-
-                Button {
-                    vm.reset()
-                    dismiss()
-                } label: {
-                    Text("Close")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(CoffeeTheme.textSecondary)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
+                    .shadow(color: CoffeeTheme.accentPrimary.opacity(0.3), radius: 6, y: 3)
                 }
             }
             .padding(.top, 4)
         }
     }
 
-    // MARK: - Sensory Taste Level Model & View
+    // MARK: - Sensory Taste Level Model & Read-Only Tile
     private enum SensoryLevel: String, CaseIterable {
         case low = "Low"
         case medium = "Medium"
         case high = "High"
-
-        var value: Double {
-            switch self {
-            case .low: return 1.5
-            case .medium: return 3.0
-            case .high: return 4.5
-            }
-        }
 
         static func from(value: Double) -> SensoryLevel {
             if value <= 2.2 { return .low }
@@ -757,87 +772,51 @@ struct BrewFlowView: View {
         }
     }
 
-    private func sensoryLevelRow(
+    private func sensoryInfoTile(
+        icon: String,
         title: String,
+        level: SensoryLevel,
         lowDesc: String,
         medDesc: String,
-        highDesc: String,
-        value: Binding<Double>
+        highDesc: String
     ) -> some View {
-        let currentLevel = SensoryLevel.from(value: value.wrappedValue)
-        let activeDescription: String = {
-            switch currentLevel {
+        let description: String = {
+            switch level {
             case .low: return lowDesc
             case .medium: return medDesc
             case .high: return highDesc
             }
         }()
 
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(CoffeeTheme.textPrimary)
-                    Text(activeDescription)
-                        .font(.caption2.weight(.medium))
-                        .foregroundStyle(CoffeeTheme.accentWarmGold)
-                        .animation(.easeInOut(duration: 0.2), value: activeDescription)
-                }
-
-                Spacer()
-
-                // Current selected level badge
-                Text(currentLevel.rawValue.uppercased())
-                    .font(.system(size: 11, weight: .bold))
-                    .tracking(0.8)
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Image(systemName: icon)
+                    .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(CoffeeTheme.accentPrimary)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
-                    .background(CoffeeTheme.accentPrimary.opacity(0.14))
+                Spacer()
+                Text(level.rawValue.uppercased())
+                    .font(.system(size: 10, weight: .bold))
+                    .tracking(0.6)
+                    .foregroundStyle(CoffeeTheme.accentPrimary)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .background(CoffeeTheme.accentPrimary.opacity(0.12))
                     .clipShape(Capsule())
             }
 
-            // 3-Option Segmented Selector: [ Low ]  [ Medium ]  [ High ]
-            HStack(spacing: 8) {
-                ForEach(SensoryLevel.allCases, id: \.self) { level in
-                    let isSelected = currentLevel == level
-                    Button {
-                        let generator = UISelectionFeedbackGenerator()
-                        generator.selectionChanged()
-                        withAnimation(.spring(response: 0.25, dampingFraction: 0.75)) {
-                            value.wrappedValue = level.value
-                        }
-                    } label: {
-                        Text(level.rawValue)
-                            .font(.subheadline.weight(isSelected ? .bold : .medium))
-                            .foregroundStyle(isSelected ? .white : CoffeeTheme.textSecondary)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 10)
-                            .background(
-                                isSelected ?
-                                AnyShapeStyle(
-                                    LinearGradient(
-                                        colors: [CoffeeTheme.accentPrimary, Color(red: 0.72, green: 0.34, blue: 0.16)],
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    )
-                                ) :
-                                AnyShapeStyle(CoffeeTheme.cardAlt)
-                            )
-                            .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 11, style: .continuous)
-                                    .stroke(isSelected ? Color.white.opacity(0.2) : CoffeeTheme.borderSubtle, lineWidth: 1)
-                            )
-                            .shadow(color: isSelected ? CoffeeTheme.accentPrimary.opacity(0.35) : .clear, radius: 4, y: 2)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
+            Text(title)
+                .font(.caption2)
+                .foregroundStyle(CoffeeTheme.textSecondary)
+
+            Text(description)
+                .font(.caption.weight(.bold))
+                .foregroundStyle(CoffeeTheme.textPrimary)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(14)
-        .coffeeCard()
+        .coffeeCard(cornerRadius: 16)
     }
 
     private func methodIcon(for method: BrewMethod) -> String {

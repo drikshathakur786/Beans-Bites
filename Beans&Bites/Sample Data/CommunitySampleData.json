@@ -103,7 +103,7 @@
       "ritual": {
         "id": "r3333333-3333-3333-3333-333333333333",
         "title": "Kyoto Midnight",
-        "subtitle": "12-hour immersion cold brew",
+        "subtitle": "Chilled immersion cold brew",
         "method": "coldBrew",
         "level": "intermediate",
         "bean": {
@@ -118,10 +118,11 @@
         },
         "roast": "medium",
         "pairing": { "id": "p3333333-3333-3333-3333-333333333331", "name": "Chocolate Croissant", "category": "Pastry", "accentFlavor": "chocolate" },
-        "metrics": { "doseGrams": 80, "waterMilliliters": 1000, "ratioText": "1:12.5", "targetTimeSeconds": 43200, "temperatureCelsius": 20, "milkTemperatureCelsius": null, "grindSize": "coarse" },
+        "metrics": { "doseGrams": 80, "waterMilliliters": 1000, "ratioText": "1:12.5", "targetTimeSeconds": 300, "temperatureCelsius": 20, "milkTemperatureCelsius": null, "grindSize": "coarse" },
         "steps": [
-          { "id": "s3333333-3333-3333-3333-333333333331", "order": 1, "title": "Combine", "details": "Mix and stir.", "startSecond": 0, "endSecond": 120, "isActive": true },
-          { "id": "s3333333-3333-3333-3333-333333333332", "order": 2, "title": "Steep", "details": "12 hours chill.", "startSecond": 120, "endSecond": 43200, "isActive": false }
+          { "id": "s3333333-3333-3333-3333-333333333331", "order": 1, "title": "Combine", "details": "Mix coarse grounds and cold filtered water.", "startSecond": 0, "endSecond": 60, "isActive": true },
+          { "id": "s3333333-3333-3333-3333-333333333332", "order": 2, "title": "Steep", "details": "Agitate gently and steep for smooth concentrate.", "startSecond": 60, "endSecond": 240, "isActive": false },
+          { "id": "s3333333-3333-3333-3333-333333333333", "order": 3, "title": "Filter", "details": "Strain cleanly over ice to serve.", "startSecond": 240, "endSecond": 300, "isActive": false }
         ],
         "tags": ["seasonal"],
         "imageName": "ritual_kyoto",

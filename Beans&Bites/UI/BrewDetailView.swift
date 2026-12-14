@@ -8,7 +8,6 @@ import UIKit
 
 struct BrewDetailView: View {
     @ObservedObject private var store = AppDataStore.shared
-    @Environment(\.dismiss) private var dismiss
     @State private var showBrewFlow = false
 
     let ritualID: UUID
@@ -55,7 +54,6 @@ struct BrewDetailView: View {
             if let ritual {
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 18) {
-                        topBar(ritual)
                         heroBanner(ritual)
                         specsCard(ritual)
                         instructionsSection(ritual)
@@ -83,22 +81,25 @@ struct BrewDetailView: View {
                 ContentUnavailableView("Recipe not found", systemImage: "exclamationmark.triangle")
             }
         }
-        .navigationBarHidden(true)
-        .toolbar(.hidden, for: .tabBar)
-    }
-
-    private func topBar(_ ritual: BrewRitual) -> some View {
-        HStack {
-            circleButton("chevron.left") { dismiss() }
-
-            Spacer()
-
-            HStack(spacing: 10) {
-                circleButton(ritual.isSaved ? "heart.fill" : "heart") {
-                    store.toggleSave(ritualID: ritual.id)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarRole(.editor)
+        .toolbar {
+            if let ritual {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        let generator = UIImpactFeedbackGenerator(style: .light)
+                        generator.impactOccurred()
+                        store.toggleSave(ritualID: ritual.id)
+                    } label: {
+                        Image(systemName: ritual.isSaved ? "heart.fill" : "heart")
+                            .font(.headline.weight(.semibold))
+                            .foregroundStyle(CoffeeTheme.textPrimary)
+                    }
+                    .accessibilityLabel(ritual.isSaved ? "Remove from saved" : "Save recipe")
                 }
             }
         }
+        .toolbar(.hidden, for: .tabBar)
     }
 
     private func heroBanner(_ ritual: BrewRitual) -> some View {
@@ -269,17 +270,6 @@ struct BrewDetailView: View {
         }
         .padding(16)
         .brewCard(cornerRadius: 30, fill: surfaceLevel1, border: warmBorder)
-    }
-
-    private func circleButton(_ symbol: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.headline.weight(.semibold))
-                .foregroundStyle(CoffeeTheme.textPrimary)
-                .frame(width: 42, height: 42)
-                .interactiveGlassCircle()
-        }
-        .buttonStyle(.bounce)
     }
 
     private func metricPill(_ label: String, _ value: String) -> some View {

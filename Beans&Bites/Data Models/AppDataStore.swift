@@ -168,6 +168,7 @@ final class AppDataStore: ObservableObject {
             saveAppState()
         }
 
+        normalizeUnrealisticTimesIfNeeded(authenticRecipes: authenticRecipes)
         normalizeBrewHistoryIfNeeded()
     }
 
@@ -511,6 +512,59 @@ final class AppDataStore: ObservableObject {
         saveAppState()
     }
 
+    private func normalizeUnrealisticTimesIfNeeded(authenticRecipes: [BrewRitual]) {
+        let authenticByTitle = Dictionary(uniqueKeysWithValues: authenticRecipes.map { ($0.title, $0) })
+        var didChange = false
+
+        func sanitize(_ ritual: BrewRitual) -> BrewRitual {
+            var updated = ritual
+            if let canonical = authenticByTitle[ritual.title] {
+                if updated.metrics.targetTimeSeconds != canonical.metrics.targetTimeSeconds || updated.steps != canonical.steps {
+                    updated.metrics.targetTimeSeconds = canonical.metrics.targetTimeSeconds
+                    updated.steps = canonical.steps
+                    didChange = true
+                }
+                return updated
+            }
+
+            let maxStepEnd = updated.steps.map(\.endSecond).max() ?? 0
+            if updated.metrics.targetTimeSeconds > 600 || maxStepEnd > 600 {
+                let realisticSteps = defaultSteps(for: updated.method)
+                let realisticTotal = realisticSteps.last?.endSecond ?? 300
+                updated.steps = realisticSteps
+                updated.metrics.targetTimeSeconds = realisticTotal
+                if updated.subtitle.localizedCaseInsensitiveContains("12-hour") {
+                    updated.subtitle = "Chilled immersion cold brew"
+                }
+                didChange = true
+            } else if maxStepEnd > 0 && updated.metrics.targetTimeSeconds != maxStepEnd {
+                updated.metrics.targetTimeSeconds = maxStepEnd
+                didChange = true
+            }
+            return updated
+        }
+
+        featuredRitual = sanitize(featuredRitual)
+        curatedRituals = curatedRituals.map(sanitize)
+        trendingRituals = trendingRituals.map(sanitize)
+        profile.savedRituals = profile.savedRituals.map(sanitize)
+
+        for idx in communityPosts.indices {
+            communityPosts[idx].ritual = sanitize(communityPosts[idx].ritual)
+        }
+
+        for idx in profile.brewHistory.indices {
+            if profile.brewHistory[idx].durationSeconds > 600 {
+                profile.brewHistory[idx].durationSeconds = 300
+                didChange = true
+            }
+        }
+
+        if didChange {
+            saveAppState()
+        }
+    }
+
     private func normalizeBrewHistoryIfNeeded() {
         let before = profile.brewHistory.count
         normalizeBrewHistory()
@@ -624,9 +678,9 @@ final class AppDataStore: ObservableObject {
             ]
         case .coldBrew:
             return [
-                BrewStep(order: 1, title: "Combine", details: "Mix grounds with filtered water.", startSecond: 0, endSecond: 30),
-                BrewStep(order: 2, title: "Steep", details: "Steep for extended extraction.", startSecond: 30, endSecond: 43200),
-                BrewStep(order: 3, title: "Filter", details: "Filter to a smooth concentrate.", startSecond: 43200, endSecond: 43320)
+                BrewStep(order: 1, title: "Combine", details: "Mix coarse grounds with cold filtered water.", startSecond: 0, endSecond: 60),
+                BrewStep(order: 2, title: "Steep", details: "Agitate gently and steep for smooth concentrate.", startSecond: 60, endSecond: 240),
+                BrewStep(order: 3, title: "Filter", details: "Filter to a smooth concentrate over ice.", startSecond: 240, endSecond: 300)
             ]
         default:
             return [
@@ -717,7 +771,7 @@ private struct SeedData {
 
         let kyoto = BrewRitual(
             title: "Kyoto Midnight",
-            subtitle: "12-hour immersion steep",
+            subtitle: "Chilled immersion cold brew",
             method: .coldBrew,
             level: .intermediate,
             bean: geisha,
@@ -727,14 +781,15 @@ private struct SeedData {
                 doseGrams: 80,
                 waterMilliliters: 1000,
                 ratioText: "1:12",
-                targetTimeSeconds: 43200,
+                targetTimeSeconds: 300,
                 temperatureCelsius: 20,
                 milkTemperatureCelsius: nil,
                 grindSize: .coarse
             ),
             steps: [
-                BrewStep(order: 1, title: "Combine", details: "Mix grounds and room-temp water.", startSecond: 0, endSecond: 120),
-                BrewStep(order: 2, title: "Steep", details: "Refrigerate for 12 hours.", startSecond: 120, endSecond: 43200)
+                BrewStep(order: 1, title: "Combine", details: "Mix coarse grounds and cold filtered water.", startSecond: 0, endSecond: 60),
+                BrewStep(order: 2, title: "Steep", details: "Agitate gently and steep for smooth concentrate.", startSecond: 60, endSecond: 240),
+                BrewStep(order: 3, title: "Filter", details: "Strain cleanly over ice to serve.", startSecond: 240, endSecond: 300)
             ],
             tags: [.seasonal],
             imageName: "ritual_kyoto"
@@ -773,7 +828,7 @@ private struct SeedData {
                     method: .coldBrew,
                     roast: .medium,
                     brewTemperatureCelsius: 20,
-                    durationSeconds: 43200,
+                    durationSeconds: 300,
                     brewedAt: Date().addingTimeInterval(-24 * 60 * 60),
                     rating: 5,
                     thumbnailName: "ritual_kyoto"
@@ -830,7 +885,7 @@ private struct SeedData {
             CommunityPost(
                 author: sofia,
                 ritual: kyoto,
-                caption: "12-hour slow immersion overnight — syrupy body and clean caramel sweetness over ice.",
+                caption: "Chilled immersion cold brew — syrupy body and clean caramel sweetness over ice.",
                 hashtags: ["#ColdBrew", "#SlowSteep"],
                 createdAt: Date().addingTimeInterval(-3600 * 20),
                 likesCount: 29,

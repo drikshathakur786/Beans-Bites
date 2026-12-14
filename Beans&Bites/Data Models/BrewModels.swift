@@ -252,7 +252,7 @@ private enum BrewSeedData {
                 doseGrams: 18,
                 waterMilliliters: 36,
                 ratioText: "1:2",
-                targetTimeSeconds: 28,
+                targetTimeSeconds: 40,
                 temperatureCelsius: 94,
                 milkTemperatureCelsius: nil,
                 grindSize: .fine

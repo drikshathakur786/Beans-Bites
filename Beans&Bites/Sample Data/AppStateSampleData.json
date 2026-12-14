@@ -46,7 +46,7 @@
     {
       "id": "r3333333-3333-3333-3333-333333333333",
       "title": "Kyoto Midnight",
-      "subtitle": "12-hour immersion cold brew",
+      "subtitle": "Chilled immersion cold brew",
       "method": "coldBrew",
       "level": "intermediate",
       "bean": {
@@ -65,7 +65,7 @@
         "doseGrams": 80,
         "waterMilliliters": 1000,
         "ratioText": "1:12.5",
-        "targetTimeSeconds": 43200,
+        "targetTimeSeconds": 300,
         "temperatureCelsius": 20,
         "milkTemperatureCelsius": null,
         "grindSize": "coarse"
