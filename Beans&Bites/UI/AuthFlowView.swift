@@ -1058,7 +1058,11 @@ private struct SignUpHeaderOffsetKey: PreferenceKey {
 private struct ResetPasswordView: View {
     @ObservedObject private var auth = AuthDataModel.shared
     @State private var email: String = ""
+    @State private var recoveryCode: String = ""
+    @State private var newPassword: String = ""
+    @State private var showCodeEntry = false
     @State private var responseText: String?
+    @State private var didUpdatePassword = false
     @State private var didAppear = false
     @FocusState private var emailFocused: Bool
 
@@ -1108,11 +1112,57 @@ private struct ResetPasswordView: View {
                     )
                     .shadow(color: emailFocused ? CoffeeTheme.accentPrimary.opacity(0.18) : .clear, radius: 8, x: 0, y: 3)
 
+                    if showCodeEntry {
+                        VStack(spacing: 10) {
+                            HStack(spacing: 10) {
+                                Image(systemName: "number.circle.fill")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(CoffeeTheme.textSecondary)
+                                TextField("Recovery code (from email)", text: $recoveryCode)
+                                    .keyboardType(.numberPad)
+                                    .foregroundStyle(CoffeeTheme.textPrimary)
+                            }
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 12)
+                            .background(CoffeeTheme.cardAlt.opacity(0.72))
+                            .clipShape(Capsule())
+                            .overlay(Capsule().stroke(CoffeeTheme.border, lineWidth: 1))
+
+                            HStack(spacing: 10) {
+                                Image(systemName: "lock.rotation")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(CoffeeTheme.textSecondary)
+                                SecureField("New password (min 6 chars)", text: $newPassword)
+                                    .textInputAutocapitalization(.never)
+                                    .foregroundStyle(CoffeeTheme.textPrimary)
+                            }
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 12)
+                            .background(CoffeeTheme.cardAlt.opacity(0.72))
+                            .clipShape(Capsule())
+                            .overlay(Capsule().stroke(CoffeeTheme.border, lineWidth: 1))
+                        }
+                    }
+
                     Button {
                         emailFocused = false
+                        didUpdatePassword = false
                         Task {
-                            let result = await auth.requestPasswordResetAsync(email: email)
-                            responseText = result.message
+                            if showCodeEntry {
+                                let result = await auth.completeRecoveryWithOTP(
+                                    email: email,
+                                    code: recoveryCode,
+                                    newPassword: newPassword
+                                )
+                                didUpdatePassword = result.success
+                                responseText = result.message
+                            } else {
+                                let result = await auth.requestPasswordResetAsync(email: email)
+                                responseText = result.message
+                                if result.success {
+                                    withAnimation { showCodeEntry = true }
+                                }
+                            }
                         }
                     } label: {
                         HStack(spacing: 8) {
@@ -1120,7 +1170,11 @@ private struct ResetPasswordView: View {
                                 ProgressView()
                                     .tint(.white)
                             }
-                            Text(auth.isAuthenticating ? "Sending..." : "Send Reset Link")
+                            Text(
+                                auth.isAuthenticating
+                                ? (showCodeEntry ? "Updating..." : "Sending...")
+                                : (showCodeEntry ? "Reset Password" : "Send Reset Link")
+                            )
                         }
                         .font(.headline.weight(.semibold))
                         .foregroundStyle(.white)
@@ -1149,11 +1203,22 @@ private struct ResetPasswordView: View {
                             .shadow(color: CoffeeTheme.accentPrimary.opacity(0.25), radius: 8, x: 0, y: 4)
                     }
                     .buttonStyle(SignInPressStyle())
+                    .disabled(auth.isAuthenticating)
+
+                    Button(showCodeEntry ? "Resend Reset Email Instead" : "Already have a reset code?") {
+                        withAnimation {
+                            showCodeEntry.toggle()
+                            responseText = nil
+                        }
+                    }
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(CoffeeTheme.accentPrimary)
+                    .buttonStyle(SignInLinkStyle())
 
                     if let responseText {
                         Text(responseText)
                             .font(.caption.weight(.medium))
-                            .foregroundStyle(CoffeeTheme.textSecondary)
+                            .foregroundStyle(didUpdatePassword ? CoffeeTheme.accentSuccess : CoffeeTheme.textSecondary)
                     }
                 }
                 .padding(22)

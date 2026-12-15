@@ -6,5 +6,18 @@
 	<string>Beans &amp; Bites uses the camera to scan and automatically detect coffee bean bag details, origin, and roast dates.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Beans &amp; Bites allows choosing coffee bag photos to extract bean parameters.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>com.beansbites.app</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>beansbites</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>
