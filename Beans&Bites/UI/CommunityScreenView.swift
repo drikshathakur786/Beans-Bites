@@ -13,25 +13,23 @@ enum CommunityMainTab: String, CaseIterable {
 
 struct CommunityScreenView: View {
     @ObservedObject private var store = AppDataStore.shared
+    @ObservedObject private var channelsStore = CommunityChannelsStore.shared
 
     @State private var activeTab: CommunityMainTab = .feed
     @State private var searchQuery: String = ""
-    @State private var rooms: [CommunityRoom] = []
     @State private var showCreateCommunity = false
     @State private var showShareRecipe = false
-    @State private var joinedRoomIDs: Set<UUID> = []
-    @State private var roomMessages: [UUID: [CommunityMessage]] = [:]
 
     private var filteredOfficialRooms: [CommunityRoom] {
-        filterRooms(rooms.filter { $0.kind == .official && !joinedRoomIDs.contains($0.id) })
+        filterRooms(channelsStore.rooms.filter { $0.kind == .official && !channelsStore.joinedRoomIDs.contains($0.id) })
     }
 
     private var filteredCommunityRooms: [CommunityRoom] {
-        filterRooms(rooms.filter { $0.kind == .community && !joinedRoomIDs.contains($0.id) })
+        filterRooms(channelsStore.rooms.filter { $0.kind == .community && !channelsStore.joinedRoomIDs.contains($0.id) })
     }
 
     private var joinedRooms: [CommunityRoom] {
-        filterRooms(rooms.filter { joinedRoomIDs.contains($0.id) })
+        filterRooms(channelsStore.rooms.filter { channelsStore.joinedRoomIDs.contains($0.id) })
     }
 
     var body: some View {
@@ -84,15 +82,15 @@ struct CommunityScreenView: View {
                 }
             }
             .navigationDestination(for: CommunityRoom.self) { room in
-                RoomChatView(
-                    room: room,
-                    isJoined: joinedBinding(for: room),
-                    messages: messagesBinding(for: room)
-                )
+                RoomChatView(room: room)
             }
             .sheet(isPresented: $showCreateCommunity) {
                 CreateCommunityRoomView { request in
-                    addCommunityRoom(from: request)
+                    let result = channelsStore.createRoom(from: request, currentUser: store.profile.user)
+                    if result.isAllowed {
+                        activeTab = .channels
+                    }
+                    return result
                 }
                 .presentationDetents([.large])
                 .presentationCornerRadius(32)
@@ -103,13 +101,10 @@ struct CommunityScreenView: View {
                     .presentationCornerRadius(32)
             }
             .onAppear {
-                if rooms.isEmpty {
-                    let seed = makeSeedRooms()
-                    rooms = seed
-                    for room in seed {
-                        roomMessages[room.id] = room.messages
-                    }
-                }
+                channelsStore.startChannelsLiveSync()
+            }
+            .onDisappear {
+                channelsStore.stopChannelsLiveSync()
             }
         }
     }
@@ -490,159 +485,6 @@ struct CommunityScreenView: View {
         }
     }
 
-    private func addCommunityRoom(from request: NewCommunityRoomRequest) {
-        let title = request.name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !title.isEmpty else { return }
-
-        let messageText = request.welcomeMessage.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?
-            "Welcome to \(title). Share your rituals and brewing notes." :
-            request.welcomeMessage.trimmingCharacters(in: .whitespacesAndNewlines)
-
-        let visibility = request.isPrivate ? "private" : "public"
-        let details = request.details.trimmingCharacters(in: .whitespacesAndNewlines)
-        let description = details.isEmpty ? "\(request.topic.rawValue) • \(visibility)" : details
-        let roomID = UUID()
-        let initialMessage = CommunityMessage(
-            author: store.profile.user.username.isEmpty ? "@brewer" : store.profile.user.username,
-            text: messageText,
-            ritualLink: nil,
-            isCurrentUser: true,
-            isPinned: true
-        )
-        let room = CommunityRoom(
-            id: roomID,
-            title: title,
-            description: description,
-            icon: request.icon,
-            kind: .community,
-            activeNow: 1,
-            totalMembers: 24,
-            unreadCount: 0,
-            messages: [initialMessage]
-        )
-
-        roomMessages[roomID] = [initialMessage]
-
-        if let index = rooms.firstIndex(where: { $0.kind == .community }) {
-            rooms.insert(room, at: index)
-        } else {
-            rooms.append(room)
-        }
-    }
-
-    private func makeSeedRooms() -> [CommunityRoom] {
-        let featured = store.featuredRitual
-        let challengeRitual = (store.trendingRituals.first ?? featured)
-
-        let official: [CommunityRoom] = [
-            CommunityRoom(
-                id: UUID(),
-                title: "Daily Extraction Chat",
-                description: "Your everyday morning coffee check-in and tweaks.",
-                icon: "cup.and.saucer.fill",
-                kind: .official,
-                activeNow: 14,
-                totalMembers: 320,
-                unreadCount: 2,
-                messages: [
-                    CommunityMessage(author: "@lina_roaster", text: "Morning brew done. Any V60 tweaks for cleaner sweetness?", ritualLink: nil, isCurrentUser: false),
-                    CommunityMessage(author: "@marcus_brews", text: "Try this ritual with a slightly finer grind and 93°C water.", ritualLink: RitualLink(ritualID: featured.id, title: featured.title), isCurrentUser: false)
-                ]
-            ),
-            CommunityRoom(
-                id: UUID(),
-                title: "Origin & Terroir",
-                description: "Geishas, anaerobic naturals, and farm discussions.",
-                icon: "globe.americas.fill",
-                kind: .official,
-                activeNow: 9,
-                totalMembers: 180,
-                unreadCount: 0,
-                messages: [
-                    CommunityMessage(author: "@eliza_origin", text: "Ethiopian washed lots are expressing vibrant jasmine this season.", ritualLink: nil, isCurrentUser: false)
-                ]
-            ),
-            CommunityRoom(
-                id: UUID(),
-                title: "SCA Cupping & Sensory",
-                description: "Flavor wheel calibration, TDS, and refractometry.",
-                icon: "flask.fill",
-                kind: .official,
-                activeNow: 12,
-                totalMembers: 210,
-                unreadCount: 1,
-                messages: [
-                    CommunityMessage(author: "@kai_cupping", text: "How long are you blooming for light roast anaerobic lots?", ritualLink: nil, isCurrentUser: false)
-                ]
-            ),
-            CommunityRoom(
-                id: UUID(),
-                title: "Monthly Extraction Contest",
-                description: "Submit rituals for this month’s community showcase.",
-                icon: "trophy.fill",
-                kind: .official,
-                activeNow: 22,
-                totalMembers: 340,
-                unreadCount: 4,
-                messages: [
-                    CommunityMessage(author: "@mod_barista", text: "Pinned: Submit your ritual for this month’s contest.", ritualLink: nil, isCurrentUser: false, isPinned: true),
-                    CommunityMessage(author: "@sara_specialty", text: "Submitting my Kasuya 4:6 ritual now.", ritualLink: RitualLink(ritualID: challengeRitual.id, title: challengeRitual.title), isCurrentUser: false)
-                ]
-            )
-        ]
-
-        let community: [CommunityRoom] = [
-            CommunityRoom(
-                id: UUID(),
-                title: "Late Night Pour Overs",
-                description: "Quiet room for calm evening decaf & brew sessions.",
-                icon: "moon.stars.fill",
-                kind: .community,
-                activeNow: 7,
-                totalMembers: 95,
-                unreadCount: 0,
-                messages: [
-                    CommunityMessage(author: "@noah_craft", text: "Anyone brewing with 88°C water tonight for sweet malic body?", ritualLink: nil, isCurrentUser: false)
-                ]
-            ),
-            CommunityRoom(
-                id: UUID(),
-                title: "Artisanal Food Pairings",
-                description: "Coffee harmonies with croissants, dark chocolate & fruit.",
-                icon: "fork.knife",
-                kind: .community,
-                activeNow: 11,
-                totalMembers: 142,
-                unreadCount: 0,
-                messages: [
-                    CommunityMessage(author: "@elena_pairings", text: "Single-origin pour over paired with warm butter croissant is unbeatable.", ritualLink: RitualLink(ritualID: featured.id, title: featured.title), isCurrentUser: false)
-                ]
-            )
-        ]
-
-        return official + community
-    }
-
-    private func joinedBinding(for room: CommunityRoom) -> Binding<Bool> {
-        Binding(
-            get: { joinedRoomIDs.contains(room.id) },
-            set: { joined in
-                if joined {
-                    joinedRoomIDs.insert(room.id)
-                } else {
-                    joinedRoomIDs.remove(room.id)
-                }
-            }
-        )
-    }
-
-    private func messagesBinding(for room: CommunityRoom) -> Binding<[CommunityMessage]> {
-        Binding(
-            get: { roomMessages[room.id] ?? room.messages },
-            set: { roomMessages[room.id] = $0 }
-        )
-    }
-
     private func cleanUsername(_ raw: String) -> String {
         raw.replacingOccurrences(of: "@", with: "")
     }
@@ -679,62 +521,23 @@ struct CommunityScreenView: View {
     }
 }
 
-private enum CommunityRoomKind: String, Codable, Hashable {
-    case official
-    case community
-}
-
-private struct RitualLink: Codable, Hashable {
-    let ritualID: UUID
-    let title: String
-}
-
-private struct CommunityMessage: Identifiable, Codable, Hashable {
-    let id: UUID
-    let author: String
-    let text: String
-    let ritualLink: RitualLink?
-    let isCurrentUser: Bool
-    let isPinned: Bool
-
-    init(
-        id: UUID = UUID(),
-        author: String,
-        text: String,
-        ritualLink: RitualLink?,
-        isCurrentUser: Bool,
-        isPinned: Bool = false
-    ) {
-        self.id = id
-        self.author = author
-        self.text = text
-        self.ritualLink = ritualLink
-        self.isCurrentUser = isCurrentUser
-        self.isPinned = isPinned
-    }
-}
-
-private struct CommunityRoom: Identifiable, Codable, Hashable {
-    let id: UUID
-    let title: String
-    let description: String
-    let icon: String
-    let kind: CommunityRoomKind
-    let activeNow: Int
-    let totalMembers: Int
-    let unreadCount: Int
-    var messages: [CommunityMessage]
-}
-
 private struct RoomChatView: View {
     @ObservedObject private var store = AppDataStore.shared
+    @ObservedObject private var channelsStore = CommunityChannelsStore.shared
     @Environment(\.dismiss) private var dismiss
 
     let room: CommunityRoom
-    @Binding var isJoined: Bool
-    @Binding var messages: [CommunityMessage]
 
     @State private var draftMessage: String = ""
+    @State private var moderationAlertMessage: String?
+
+    private var isJoined: Bool {
+        channelsStore.joinedRoomIDs.contains(room.id)
+    }
+
+    private var messages: [CommunityMessage] {
+        channelsStore.roomMessages[room.id] ?? room.messages
+    }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -756,7 +559,11 @@ private struct RoomChatView: View {
                                 Text(room.title)
                                     .font(.headline.weight(.bold))
                                     .foregroundStyle(CoffeeTheme.textPrimary)
-                                Text("\(room.activeNow) Online • \(room.totalMembers) Members")
+                                Text(
+                                    SupabaseSyncService.shared.isCloudActive
+                                    ? "\(room.activeNow) Online • Real-Time"
+                                    : "\(room.activeNow) Online • \(room.totalMembers) Members"
+                                )
                                     .font(.caption)
                                     .foregroundStyle(CoffeeTheme.textTertiary)
                             }
@@ -795,11 +602,35 @@ private struct RoomChatView: View {
                     Button(isJoined ? "Leave" : "Join") {
                         let generator = UIImpactFeedbackGenerator(style: .medium)
                         generator.impactOccurred()
-                        isJoined.toggle()
+                        channelsStore.setJoined(!isJoined, for: room.id)
                     }
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(isJoined ? Color.red : CoffeeTheme.accentPrimary)
                 }
+            }
+            .onAppear {
+                channelsStore.startChatLiveSync(roomID: room.id)
+            }
+            .onDisappear {
+                channelsStore.stopChatLiveSync()
+            }
+            .onChange(of: messages.count) { _, _ in
+                if let lastID = messages.last?.id {
+                    withAnimation {
+                        proxy.scrollTo(lastID, anchor: .bottom)
+                    }
+                }
+            }
+            .alert(
+                "Message Blocked",
+                isPresented: Binding(
+                    get: { moderationAlertMessage != nil },
+                    set: { if !$0 { moderationAlertMessage = nil } }
+                )
+            ) {
+                Button("OK", role: .cancel) { moderationAlertMessage = nil }
+            } message: {
+                Text(moderationAlertMessage ?? "")
             }
             .safeAreaInset(edge: .bottom) {
                 if isJoined {
@@ -812,6 +643,12 @@ private struct RoomChatView: View {
     }
 
     private func isMessageFromCurrentUser(_ message: CommunityMessage) -> Bool {
+        let currentSessionID = KeychainStore.loadSession()?.userID
+        if let msgUserID = message.userID {
+            if msgUserID == store.profile.user.id || msgUserID == currentSessionID {
+                return true
+            }
+        }
         let currentUsername = store.profile.user.username.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let currentDisplay = store.profile.user.displayName.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let author = message.author.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
@@ -890,23 +727,24 @@ private struct RoomChatView: View {
                 )
 
             Button {
-                let trimmed = draftMessage.trimmingCharacters(in: .whitespacesAndNewlines)
-                guard !trimmed.isEmpty else { return }
-
-                let currentHandle = store.profile.user.username.isEmpty ?
-                    "@\(store.profile.user.displayName.lowercased().replacingOccurrences(of: " ", with: "_"))" :
-                    store.profile.user.username
-
-                let newMsg = CommunityMessage(
-                    author: currentHandle,
-                    text: trimmed,
-                    ritualLink: nil,
-                    isCurrentUser: true
+                let output = channelsStore.sendMessage(
+                    in: room.id,
+                    rawText: draftMessage,
+                    currentUser: store.profile.user
                 )
-                messages.append(newMsg)
+                if !output.result.isAllowed {
+                    if let warning = output.result.warningMessage {
+                        let generator = UINotificationFeedbackGenerator()
+                        generator.notificationOccurred(.warning)
+                        moderationAlertMessage = warning
+                    }
+                    return
+                }
                 draftMessage = ""
-                withAnimation {
-                    proxy.scrollTo(newMsg.id, anchor: .bottom)
+                if let sent = output.message {
+                    withAnimation {
+                        proxy.scrollTo(sent.id, anchor: .bottom)
+                    }
                 }
             } label: {
                 Image(systemName: "arrow.up.circle.fill")
@@ -940,7 +778,7 @@ private struct RoomChatView: View {
             Button("Join Channel") {
                 let generator = UIImpactFeedbackGenerator(style: .medium)
                 generator.impactOccurred()
-                isJoined = true
+                channelsStore.setJoined(true, for: room.id)
             }
             .font(.subheadline.weight(.bold))
             .foregroundStyle(.white)
@@ -955,23 +793,6 @@ private struct RoomChatView: View {
     }
 }
 
-private struct NewCommunityRoomRequest {
-    let name: String
-    let topic: CommunityRoomTopic
-    let details: String
-    let welcomeMessage: String
-    let icon: String
-    let isPrivate: Bool
-}
-
-private enum CommunityRoomTopic: String, CaseIterable {
-    case brewing = "Brewing Technique"
-    case origin = "Bean Origins"
-    case sensory = "Sensory & Cupping"
-    case gear = "Equipment & Grinders"
-    case pairing = "Food Pairings"
-}
-
 private struct CreateCommunityRoomView: View {
     @Environment(\.dismiss) private var dismiss
 
@@ -981,8 +802,9 @@ private struct CreateCommunityRoomView: View {
     @State private var welcomeMessage: String = ""
     @State private var isPrivate: Bool = false
     @State private var selectedIcon: String = "bubble.left.and.bubble.right.fill"
+    @State private var errorMessage: String?
 
-    let onCreate: (NewCommunityRoomRequest) -> Void
+    let onCreate: (NewCommunityRoomRequest) -> ModerationResult
 
     private let availableIcons = [
         "bubble.left.and.bubble.right.fill",
@@ -1035,6 +857,14 @@ private struct CreateCommunityRoomView: View {
                     TextField("Welcome message (shown to new members)", text: $welcomeMessage)
                     Toggle("Private Channel", isOn: $isPrivate)
                 }
+
+                if let errorMessage {
+                    Section {
+                        Text(errorMessage)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(Color.red)
+                    }
+                }
             }
             .navigationTitle("New Channel")
             .navigationBarTitleDisplayMode(.inline)
@@ -1045,7 +875,7 @@ private struct CreateCommunityRoomView: View {
 
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Create") {
-                        onCreate(
+                        let result = onCreate(
                             NewCommunityRoomRequest(
                                 name: name,
                                 topic: selectedTopic,
@@ -1055,7 +885,15 @@ private struct CreateCommunityRoomView: View {
                                 isPrivate: isPrivate
                             )
                         )
-                        dismiss()
+                        if result.isAllowed {
+                            let generator = UINotificationFeedbackGenerator()
+                            generator.notificationOccurred(.success)
+                            dismiss()
+                        } else {
+                            let generator = UINotificationFeedbackGenerator()
+                            generator.notificationOccurred(.warning)
+                            errorMessage = result.warningMessage
+                        }
                     }
                     .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     .font(.headline.weight(.semibold))
