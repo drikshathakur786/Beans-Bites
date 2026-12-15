@@ -83,8 +83,8 @@ actor SupabaseClient {
 
     private init() {
         let config = URLSessionConfiguration.default
-        config.timeoutIntervalForRequest = 15
-        config.timeoutIntervalForResource = 30
+        config.timeoutIntervalForRequest = 30
+        config.timeoutIntervalForResource = 45
         self.urlSession = URLSession(configuration: config)
 
         let enc = JSONEncoder()

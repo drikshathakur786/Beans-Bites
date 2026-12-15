@@ -1063,6 +1063,7 @@ private struct ResetPasswordView: View {
     @State private var showCodeEntry = false
     @State private var responseText: String?
     @State private var didUpdatePassword = false
+    @State private var didError = false
     @State private var didAppear = false
     @FocusState private var emailFocused: Bool
 
@@ -1151,6 +1152,7 @@ private struct ResetPasswordView: View {
                     Button {
                         emailFocused = false
                         didUpdatePassword = false
+                        didError = false
                         Task {
                             if showCodeEntry {
                                 let result = await auth.completeRecoveryWithOTP(
@@ -1159,10 +1161,17 @@ private struct ResetPasswordView: View {
                                     newPassword: newPassword
                                 )
                                 didUpdatePassword = result.success
+                                didError = !result.success
                                 responseText = result.message
                             } else {
                                 let result = await auth.requestPasswordResetAsync(email: email)
+                                didError = !result.success
                                 responseText = result.message
+                                if result.success {
+                                    withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
+                                        showCodeEntry = true
+                                    }
+                                }
                             }
                         }
                     } label: {
@@ -1206,20 +1215,32 @@ private struct ResetPasswordView: View {
                     .buttonStyle(SignInPressStyle())
                     .disabled(auth.isAuthenticating)
 
-                    Button(showCodeEntry ? "Back to Send Reset Email" : "Enter 6-digit code from email") {
-                        withAnimation {
+                    Button {
+                        withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) {
                             showCodeEntry.toggle()
                             responseText = nil
+                            didError = false
                         }
+                    } label: {
+                        Text(showCodeEntry ? "← Resend Reset Email" : "I already have a 6-digit PIN →")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(CoffeeTheme.accentPrimary)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 9)
+                            .background(CoffeeTheme.cardAlt.opacity(0.65))
+                            .clipShape(Capsule())
+                            .overlay(Capsule().stroke(CoffeeTheme.border, lineWidth: 0.8))
                     }
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(CoffeeTheme.accentPrimary)
-                    .buttonStyle(SignInLinkStyle())
+                    .buttonStyle(SignInPressStyle())
 
                     if let responseText {
                         Text(responseText)
                             .font(.caption.weight(.medium))
-                            .foregroundStyle(didUpdatePassword ? CoffeeTheme.accentSuccess : CoffeeTheme.textSecondary)
+                            .foregroundStyle(
+                                didUpdatePassword
+                                ? CoffeeTheme.accentSuccess
+                                : (didError ? Color.red : CoffeeTheme.textSecondary)
+                            )
                     }
                 }
                 .padding(22)
