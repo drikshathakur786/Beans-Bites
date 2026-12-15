@@ -291,10 +291,12 @@ create policy "Signed-in users can send community messages"
 -- Seed 3 clean default community channels with deterministic UUIDs
 insert into public.community_channels (id, title, description, icon, kind, active_now, total_members)
 values
-    ('11111111-1111-4111-8111-111111111101', 'Daily Extraction Chat', 'Your everyday morning coffee check-in and brew tweaks.', 'cup.and.saucer.fill', 'official', 14, 320),
-    ('11111111-1111-4111-8111-111111111102', 'Origin & Terroir', 'Geishas, Indian estates, and farm discussions.', 'globe.americas.fill', 'official', 9, 180),
-    ('11111111-1111-4111-8111-111111111103', 'Artisanal Food Pairings', 'Coffee harmonies with pastries, chocolate, and Indian snacks.', 'fork.knife', 'community', 11, 142)
-on conflict (id) do nothing;
+    ('11111111-1111-4111-8111-111111111101', 'Daily Extraction Chat', 'Your everyday morning coffee check-in and brew tweaks.', 'cup.and.saucer.fill', 'official', 1, 1),
+    ('11111111-1111-4111-8111-111111111102', 'Origin & Terroir', 'Geishas, Indian estates, and farm discussions.', 'globe.americas.fill', 'official', 1, 1),
+    ('11111111-1111-4111-8111-111111111103', 'Artisanal Food Pairings', 'Coffee harmonies with pastries, chocolate, and Indian snacks.', 'fork.knife', 'community', 1, 1)
+on conflict (id) do update
+set active_now = excluded.active_now,
+    total_members = excluded.total_members;
 
 -- Enable Supabase Realtime broadcasts for live multi-user chat
 do $$

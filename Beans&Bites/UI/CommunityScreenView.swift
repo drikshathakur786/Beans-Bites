@@ -446,23 +446,16 @@ struct CommunityScreenView: View {
             Spacer(minLength: 8)
 
             HStack(spacing: 8) {
-                if room.unreadCount > 0 {
-                    Text("\(room.unreadCount)")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 3)
-                        .background(CoffeeTheme.accentPrimary)
-                        .clipShape(Capsule())
-                } else {
-                    HStack(spacing: 4) {
-                        Circle()
-                            .fill(Color.green)
-                            .frame(width: 6, height: 6)
-                        Text("\(room.activeNow)")
-                            .font(.caption2.weight(.medium))
-                            .foregroundStyle(CoffeeTheme.textTertiary)
-                    }
+                let msgs = channelsStore.roomMessages[room.id] ?? room.messages
+                let realParticipants = max(isJoined ? 1 : 0, Set(msgs.map(\.author)).count)
+
+                HStack(spacing: 4) {
+                    Circle()
+                        .fill(Color.green)
+                        .frame(width: 6, height: 6)
+                    Text("\(realParticipants)")
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(CoffeeTheme.textTertiary)
                 }
 
                 Image(systemName: "chevron.right")
@@ -559,10 +552,11 @@ private struct RoomChatView: View {
                                 Text(room.title)
                                     .font(.headline.weight(.bold))
                                     .foregroundStyle(CoffeeTheme.textPrimary)
+                                let participants = max(isJoined ? 1 : 0, Set(messages.map(\.author)).count)
                                 Text(
                                     SupabaseSyncService.shared.isCloudActive
-                                    ? "\(room.activeNow) Online • Real-Time"
-                                    : "\(room.activeNow) Online • \(room.totalMembers) Members"
+                                    ? "\(participants) Active • \(messages.count) Messages • Real-Time"
+                                    : "\(participants) Active • \(messages.count) Messages"
                                 )
                                     .font(.caption)
                                     .foregroundStyle(CoffeeTheme.textTertiary)

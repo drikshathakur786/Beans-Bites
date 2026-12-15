@@ -603,9 +603,9 @@ final class CommunityChannelsStore: ObservableObject {
                 description: "Your everyday morning coffee check-in and brew tweaks.",
                 icon: "cup.and.saucer.fill",
                 kind: .official,
-                activeNow: 14,
-                totalMembers: 320,
-                unreadCount: 2,
+                activeNow: 2,
+                totalMembers: 2,
+                unreadCount: 0,
                 messages: [
                     CommunityMessage(author: "@lina_roaster", text: "Morning brew done. Any V60 tweaks for cleaner sweetness?", ritualLink: nil, isCurrentUser: false, createdAt: Date().addingTimeInterval(-3600)),
                     CommunityMessage(author: "@marcus_brews", text: "Try a slightly finer grind and 93°C water on this ritual.", ritualLink: RitualLink(ritualID: featured.id, title: featured.title), isCurrentUser: false, createdAt: Date().addingTimeInterval(-1800))
@@ -617,8 +617,8 @@ final class CommunityChannelsStore: ObservableObject {
                 description: "Geishas, Indian estates, and farm discussions.",
                 icon: "globe.americas.fill",
                 kind: .official,
-                activeNow: 9,
-                totalMembers: 180,
+                activeNow: 1,
+                totalMembers: 1,
                 unreadCount: 0,
                 messages: [
                     CommunityMessage(author: "@eliza_origin", text: "Chikmagalur & Ethiopian washed lots are expressing vibrant jasmine this season.", ritualLink: nil, isCurrentUser: false, createdAt: Date().addingTimeInterval(-5400))
@@ -630,8 +630,8 @@ final class CommunityChannelsStore: ObservableObject {
                 description: "Coffee harmonies with pastries, dark chocolate, and Indian snacks.",
                 icon: "fork.knife",
                 kind: .community,
-                activeNow: 11,
-                totalMembers: 142,
+                activeNow: 1,
+                totalMembers: 1,
                 unreadCount: 0,
                 messages: [
                     CommunityMessage(author: "@elena_pairings", text: "Filter Kaapi with hot medu vada or a warm butter croissant is unbeatable.", ritualLink: RitualLink(ritualID: featured.id, title: featured.title), isCurrentUser: false, createdAt: Date().addingTimeInterval(-7200))
