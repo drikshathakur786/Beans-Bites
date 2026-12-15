@@ -1086,7 +1086,11 @@ private struct ResetPasswordView: View {
                             .font(.system(size: 34, weight: .bold, design: .rounded))
                             .foregroundStyle(CoffeeTheme.textPrimary)
 
-                        Text("Enter your email and we’ll send a reset link.")
+                        Text(
+                            showCodeEntry
+                            ? "Enter the 6-digit code from your Beans & Bites email and choose a new password."
+                            : "Enter your email to get a Beans & Bites password reset email."
+                        )
                             .font(.subheadline)
                             .foregroundStyle(CoffeeTheme.textSecondary)
                     }
@@ -1159,9 +1163,6 @@ private struct ResetPasswordView: View {
                             } else {
                                 let result = await auth.requestPasswordResetAsync(email: email)
                                 responseText = result.message
-                                if result.success {
-                                    withAnimation { showCodeEntry = true }
-                                }
                             }
                         }
                     } label: {
@@ -1205,7 +1206,7 @@ private struct ResetPasswordView: View {
                     .buttonStyle(SignInPressStyle())
                     .disabled(auth.isAuthenticating)
 
-                    Button(showCodeEntry ? "Resend Reset Email Instead" : "Already have a reset code?") {
+                    Button(showCodeEntry ? "Back to Send Reset Email" : "Enter 6-digit code from email") {
                         withAnimation {
                             showCodeEntry.toggle()
                             responseText = nil
