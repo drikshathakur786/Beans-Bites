@@ -27,6 +27,21 @@ struct AppRootView: View {
                 AuthFlowView()
             }
         }
+        .onOpenURL { url in
+            _ = auth.handleIncomingURL(url)
+        }
+        .sheet(
+            isPresented: Binding(
+                get: { auth.pendingRecoveryToken != nil },
+                set: { isPresented in
+                    if !isPresented {
+                        auth.pendingRecoveryToken = nil
+                    }
+                }
+            )
+        ) {
+            CompletePasswordResetSheet()
+        }
     }
 
     @ViewBuilder
@@ -160,4 +175,85 @@ private struct MainTabView: View {
 
 #Preview {
     AppRootView()
+}
+
+private struct CompletePasswordResetSheet: View {
+    @ObservedObject private var auth = AuthDataModel.shared
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var newPassword = ""
+    @State private var confirmPassword = ""
+    @State private var statusText: String?
+    @State private var didSucceed = false
+
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 18) {
+                Text("Create New Password")
+                    .font(.system(size: 26, weight: .bold, design: .rounded))
+                    .foregroundStyle(CoffeeTheme.textPrimary)
+
+                Text("Enter a new password for your Beans & Bites account.")
+                    .font(.subheadline)
+                    .foregroundStyle(CoffeeTheme.textSecondary)
+
+                SecureField("New password (min 6 chars)", text: $newPassword)
+                    .padding(14)
+                    .background(CoffeeTheme.cardAlt)
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+
+                SecureField("Confirm new password", text: $confirmPassword)
+                    .padding(14)
+                    .background(CoffeeTheme.cardAlt)
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+
+                if let statusText {
+                    Text(statusText)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(didSucceed ? CoffeeTheme.accentSuccess : Color.red)
+                }
+
+                Button {
+                    guard newPassword == confirmPassword else {
+                        statusText = "Passwords do not match."
+                        return
+                    }
+                    Task {
+                        let res = await auth.completeRecoveryWithToken(newPassword: newPassword)
+                        didSucceed = res.success
+                        statusText = res.message
+                        if res.success {
+                            try? await Task.sleep(nanoseconds: 1_200_000_000)
+                            dismiss()
+                        }
+                    }
+                } label: {
+                    HStack(spacing: 8) {
+                        if auth.isAuthenticating {
+                            ProgressView().tint(.white)
+                        }
+                        Text(auth.isAuthenticating ? "Updating..." : "Update Password")
+                    }
+                    .font(.headline.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 14)
+                    .background(CoffeeTheme.accentPrimary)
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
+                .disabled(auth.isAuthenticating)
+
+                Spacer()
+            }
+            .padding(24)
+            .background(CoffeeTheme.bgPrimary.ignoresSafeArea())
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Close") { dismiss() }
+                }
+            }
+        }
+        .presentationDetents([.medium])
+        .presentationCornerRadius(28)
+    }
 }

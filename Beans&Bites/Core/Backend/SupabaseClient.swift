@@ -184,10 +184,41 @@ actor SupabaseClient {
         let body = ["email": email]
         let data = try JSONSerialization.data(withJSONObject: body)
         _ = try await performRawRequest(
-            path: "/auth/v1/recover",
+            path: "/auth/v1/recover?redirect_to=beansbites%3A%2F%2Freset-password",
             method: "POST",
             body: data,
             bearerToken: nil
+        )
+    }
+
+    func verifyRecoveryOTP(email: String, token: String) async throws -> String {
+        let body: [String: String] = [
+            "email": email,
+            "token": token,
+            "type": "recovery"
+        ]
+        let data = try JSONSerialization.data(withJSONObject: body)
+        let responseData = try await performRawRequest(
+            path: "/auth/v1/verify",
+            method: "POST",
+            body: data,
+            bearerToken: nil
+        )
+        let decoded = try decoder.decode(SupabaseAuthResponse.self, from: responseData)
+        guard let accessToken = decoded.accessToken else {
+            throw SupabaseError.serverError("Invalid or expired recovery code.")
+        }
+        return accessToken
+    }
+
+    func updateUserPassword(newPassword: String, accessToken: String) async throws {
+        let body = ["password": newPassword]
+        let data = try JSONSerialization.data(withJSONObject: body)
+        _ = try await performRawRequest(
+            path: "/auth/v1/user",
+            method: "PUT",
+            body: data,
+            bearerToken: accessToken
         )
     }
 

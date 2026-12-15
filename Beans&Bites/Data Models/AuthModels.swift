@@ -60,6 +60,8 @@ final class AuthDataModel: ObservableObject {
 
     @Published private(set) var session: AuthSession
     @Published private(set) var isAuthenticating: Bool = false
+    @Published var pendingRecoveryToken: String?
+    @Published var recoveryBannerMessage: String?
 
     private init() {
         archiveURL = documentsDirectory
@@ -327,7 +329,92 @@ final class AuthDataModel: ObservableObject {
             try await SupabaseClient.shared.sendPasswordReset(
                 email: email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             )
-            return (true, "Password reset link sent to \(email).")
+            return (true, "Reset email sent! Open the link in your email on this device, or enter the 6-digit code below.")
+        } catch {
+            return (false, error.localizedDescription)
+        }
+    }
+
+    @discardableResult
+    func handleIncomingURL(_ url: URL) -> Bool {
+        guard url.scheme?.lowercased() == "beansbites" else { return false }
+
+        var params: [String: String] = [:]
+        if let components = URLComponents(url: url, resolvingAgainstBaseURL: false) {
+            components.queryItems?.forEach { item in
+                if let value = item.value {
+                    params[item.name] = value
+                }
+            }
+            if let fragment = components.fragment, !fragment.isEmpty {
+                var fragComp = URLComponents()
+                fragComp.percentEncodedQuery = fragment
+                fragComp.queryItems?.forEach { item in
+                    if let value = item.value {
+                        params[item.name] = value
+                    }
+                }
+            }
+        }
+
+        if let errorDesc = params["error_description"] ?? params["error"] {
+            recoveryBannerMessage = errorDesc.replacingOccurrences(of: "+", with: " ")
+            return false
+        }
+
+        if let accessToken = params["access_token"], !accessToken.isEmpty {
+            pendingRecoveryToken = accessToken
+            recoveryBannerMessage = nil
+            return true
+        }
+
+        return false
+    }
+
+    func completeRecoveryWithToken(newPassword: String) async -> (success: Bool, message: String) {
+        let trimmed = newPassword.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.count >= 6 else {
+            return (false, "Password must be at least 6 characters.")
+        }
+        guard let token = pendingRecoveryToken else {
+            return (false, "Reset session expired. Request a new link.")
+        }
+
+        isAuthenticating = true
+        defer { isAuthenticating = false }
+
+        do {
+            try await SupabaseClient.shared.updateUserPassword(newPassword: trimmed, accessToken: token)
+            pendingRecoveryToken = nil
+            recoveryBannerMessage = nil
+            return (true, "Password updated! You can now sign in with your new password.")
+        } catch {
+            return (false, error.localizedDescription)
+        }
+    }
+
+    func completeRecoveryWithOTP(email: String, code: String, newPassword: String) async -> (success: Bool, message: String) {
+        let cleanEmail = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let cleanCode = code.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanPassword = newPassword.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        guard PasswordResetInput(email: cleanEmail).isValid else {
+            return (false, "Enter a valid email address.")
+        }
+        guard !cleanCode.isEmpty else {
+            return (false, "Enter the recovery code from your email.")
+        }
+        guard cleanPassword.count >= 6 else {
+            return (false, "New password must be at least 6 characters.")
+        }
+
+        isAuthenticating = true
+        defer { isAuthenticating = false }
+
+        do {
+            let token = try await SupabaseClient.shared.verifyRecoveryOTP(email: cleanEmail, token: cleanCode)
+            try await SupabaseClient.shared.updateUserPassword(newPassword: cleanPassword, accessToken: token)
+            return (true, "Password updated! Tap Back to Sign In and use your new password.")
         } catch {
             return (false, error.localizedDescription)
         }
