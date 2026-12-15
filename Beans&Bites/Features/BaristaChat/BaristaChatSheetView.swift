@@ -57,7 +57,7 @@ struct BaristaChatSheetView: View {
                 composerBar
             }
             .background(CoffeeTheme.bgPrimary.ignoresSafeArea())
-            .navigationTitle("Barista Chat")
+            .navigationTitle("Barista AI")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -258,15 +258,15 @@ struct BaristaChatSheetView: View {
                 .frame(width: 32, height: 32)
                 .clipShape(Circle())
 
-            HStack(spacing: 5) {
-                ForEach(0..<3, id: \.self) { _ in
-                    Circle()
-                        .fill(CoffeeTheme.textTertiary)
-                        .frame(width: 6, height: 6)
-                }
+            HStack(spacing: 6) {
+                ProgressView()
+                    .controlSize(.mini)
+                Text("Analyzing flavor & brew match...")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(CoffeeTheme.textSecondary)
             }
             .padding(.horizontal, 14)
-            .padding(.vertical, 12)
+            .padding(.vertical, 10)
             .glassCard(cornerRadius: 18)
 
             Spacer()
