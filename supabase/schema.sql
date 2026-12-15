@@ -231,3 +231,85 @@ create policy "Users delete own files in coffee-media"
     on storage.objects for delete
     to authenticated
     using (bucket_id = 'coffee-media' and auth.uid()::text = (storage.foldername(name))[1]);
+
+-- 7. COMMUNITY CHANNELS & REAL-TIME CHAT MESSAGES
+create table if not exists public.community_channels (
+    id uuid primary key,
+    user_id uuid references auth.users(id) on delete set null,
+    title text not null,
+    description text not null default '',
+    icon text not null default 'cup.and.saucer.fill',
+    kind text not null default 'community',
+    is_private boolean not null default false,
+    active_now integer not null default 1,
+    total_members integer not null default 1,
+    created_at timestamptz not null default now()
+);
+
+alter table public.community_channels enable row level security;
+
+drop policy if exists "Community channels are viewable by signed-in users" on public.community_channels;
+create policy "Community channels are viewable by signed-in users"
+    on public.community_channels for select
+    to authenticated
+    using (true);
+
+drop policy if exists "Signed-in users can create community channels" on public.community_channels;
+create policy "Signed-in users can create community channels"
+    on public.community_channels for insert
+    to authenticated
+    with check (auth.uid() = user_id);
+
+create table if not exists public.community_messages (
+    id uuid primary key,
+    room_id uuid not null references public.community_channels(id) on delete cascade,
+    user_id uuid references auth.users(id) on delete set null,
+    author_username text not null,
+    text text not null,
+    ritual_id uuid,
+    ritual_title text,
+    is_pinned boolean not null default false,
+    created_at timestamptz not null default now()
+);
+
+create index if not exists idx_community_messages_room on public.community_messages(room_id, created_at asc);
+
+alter table public.community_messages enable row level security;
+
+drop policy if exists "Community messages are readable by signed-in users" on public.community_messages;
+create policy "Community messages are readable by signed-in users"
+    on public.community_messages for select
+    to authenticated
+    using (true);
+
+drop policy if exists "Signed-in users can send community messages" on public.community_messages;
+create policy "Signed-in users can send community messages"
+    on public.community_messages for insert
+    to authenticated
+    with check (auth.uid() = user_id);
+
+-- Seed 3 clean default community channels with deterministic UUIDs
+insert into public.community_channels (id, title, description, icon, kind, active_now, total_members)
+values
+    ('11111111-1111-4111-8111-111111111101', 'Daily Extraction Chat', 'Your everyday morning coffee check-in and brew tweaks.', 'cup.and.saucer.fill', 'official', 14, 320),
+    ('11111111-1111-4111-8111-111111111102', 'Origin & Terroir', 'Geishas, Indian estates, and farm discussions.', 'globe.americas.fill', 'official', 9, 180),
+    ('11111111-1111-4111-8111-111111111103', 'Artisanal Food Pairings', 'Coffee harmonies with pastries, chocolate, and Indian snacks.', 'fork.knife', 'community', 11, 142)
+on conflict (id) do nothing;
+
+-- Enable Supabase Realtime broadcasts for live multi-user chat
+do $$
+begin
+    if not exists (
+        select 1 from pg_publication_tables
+        where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'community_channels'
+    ) then
+        alter publication supabase_realtime add table public.community_channels;
+    end if;
+
+    if not exists (
+        select 1 from pg_publication_tables
+        where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'community_messages'
+    ) then
+        alter publication supabase_realtime add table public.community_messages;
+    end if;
+end $$;

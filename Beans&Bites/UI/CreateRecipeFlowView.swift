@@ -1227,6 +1227,18 @@ struct CreateRecipeFlowView: View {
             return
         }
 
+        let stepStrings = draft.instructionSteps.map { "\($0.title) \($0.details)" }.joined(separator: " ")
+        let moderation = ContentModerationService.validate(
+            draft.recipeName,
+            draft.shortDescription,
+            draft.customPairing,
+            stepStrings
+        )
+        guard moderation.isAllowed else {
+            message = moderation.warningMessage ?? "Please remove inappropriate words before publishing."
+            return
+        }
+
         // Clean up from drafts now that it is being published
         removeDraft(id: existingDraft?.id, title: draft.recipeName)
 
